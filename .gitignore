@@ -1,0 +1,18 @@
+# Java / Maven
+backend/target/
+backend/*.jar
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/.idea/
+backend/*.iml
+**/out/
+
+# Node / React (cuando agregues el frontend)
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# Sistema operativo y logs
+.DS_Store
+Thumbs.db
+*.log
