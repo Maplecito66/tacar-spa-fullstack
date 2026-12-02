@@ -1,18 +1,30 @@
 # Java / Maven
 backend/target/
 backend/*.jar
-backend/.mvn/wrapper/maven-wrapper.jar
-backend/.idea/
-backend/*.iml
 **/out/
+*.class
 
-# Node / React (cuando agregues el frontend)
+# React / Vite
 frontend/node_modules/
 frontend/dist/
-frontend/.env.local
-frontend/.env.*.local
+frontend/coverage/
 
-# Sistema operativo y logs
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Variables de entorno y seguridad
+.env
+.env.*
+!.env.example
+**/application-local.properties
+*.pem
+*.key
+
+# Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Logs
 *.log
