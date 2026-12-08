@@ -70,6 +70,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/regiones/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/comunas/**").permitAll()
 
+                        // Solicitudes de cotización sin registro
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/cotizaciones/publica"
+                        ).permitAll()
+
                         // 4. Funciones del CLIENTE (Carrito, Cotizaciones propias, Órdenes y Pagos Webpay)
                         .requestMatchers("/api/carrito", "/api/carrito/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
                         .requestMatchers("/api/cotizaciones/usuario/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
