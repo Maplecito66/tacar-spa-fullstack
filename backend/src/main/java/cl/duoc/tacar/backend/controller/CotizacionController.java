@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import cl.duoc.tacar.backend.service.EmailService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,13 +23,16 @@ public class CotizacionController {
 
     private final CotizacionService cotizacionService;
     private final UsuarioRepository usuarioRepository;
+    private final EmailService emailService;
 
     public CotizacionController(
             CotizacionService cotizacionService,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            EmailService emailService) {
 
         this.cotizacionService = cotizacionService;
         this.usuarioRepository = usuarioRepository;
+        this.emailService = emailService;
     }
 
     // Solicitud pública sin cuenta ni catálogo
@@ -39,6 +43,8 @@ public class CotizacionController {
 
         Cotizacion creada = cotizacionService
                 .crearSolicitudPublica(solicitud.toEntity());
+
+        emailService.enviarNuevaCotizacion(creada);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new Confirmacion(

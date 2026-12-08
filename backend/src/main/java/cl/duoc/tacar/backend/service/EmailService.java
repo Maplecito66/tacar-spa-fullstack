@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import cl.duoc.tacar.backend.model.Cotizacion;
+import org.springframework.mail.SimpleMailMessage;
 
 import java.time.format.DateTimeFormatter;
 
@@ -19,6 +21,12 @@ public class EmailService {
 
     @Value("${app.admin.email}")
     private String correoAdmin;
+
+    @Value("${COTIZACIONES_EMAIL_ENABLED:false}")
+    private boolean notificacionesCotizacion;
+
+    @Value("${COTIZACIONES_EMAIL_DESTINATARIO:}")
+    private String correoCotizaciones;
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -71,6 +79,85 @@ public class EmailService {
             System.err.println("Error enviando correos de comprobante: " + e.getMessage());
             return false;
         }
+    }
+
+    public boolean enviarNuevaCotizacion(Cotizacion cotizacion) {
+
+        if (!notificacionesCotizacion ||
+                correoCotizaciones.isBlank()) {
+            return false;
+        }
+
+        try {
+            SimpleMailMessage mensaje = new SimpleMailMessage();
+
+            mensaje.setFrom(correoEmisor);
+            mensaje.setTo(correoCotizaciones);
+
+            mensaje.setSubject(
+                    "[DEMO] TACAR - Nueva cotización #"
+                            + cotizacion.getId());
+
+            String contenido = """
+                TACAR SpA
+                NUEVA SOLICITUD DE COTIZACIÓN
+
+                Solicitud de prueba #%s
+
+                DATOS DEL CLIENTE
+                Nombre: %s
+                Teléfono: %s
+                Correo: %s
+                Comuna: %s
+                Dirección: %s
+
+                INFORMACIÓN DEL PROYECTO
+                Tipo: %s
+                Ancho aproximado: %s metros
+                Alto aproximado: %s metros
+
+                Descripción:
+                %s
+
+                Estado: %s
+
+                Esta solicitud requiere revisión y presupuesto.
+
+                NOTIFICACIÓN DE PRUEBA.
+                """.formatted(
+                    cotizacion.getId(),
+                    datoDisponible(cotizacion.getNombreContacto()),
+                    datoDisponible(cotizacion.getTelefonoContacto()),
+                    datoDisponible(cotizacion.getEmailContacto()),
+                    datoDisponible(cotizacion.getComuna()),
+                    datoDisponible(cotizacion.getDireccionObra()),
+                    datoDisponible(cotizacion.getTipoProyecto()),
+                    datoDisponible(cotizacion.getAnchoMetros()),
+                    datoDisponible(cotizacion.getAltoMetros()),
+                    datoDisponible(cotizacion.getDetalleCliente()),
+                    cotizacion.getEstado()
+            );
+
+            mensaje.setText(contenido);
+
+            mailSender.send(mensaje);
+
+            return true;
+
+        } catch (Exception e) {
+            System.err.println(
+                    "No se pudo enviar la notificación de cotización #"
+                            + cotizacion.getId());
+            return false;
+        }
+    }
+
+    private String datoDisponible(Object valor) {
+        if (valor == null || valor.toString().isBlank()) {
+            return "No informado";
+        }
+
+        return valor.toString();
     }
 
     private void enviarHtml(String destinatario, String asunto, String contenidoHtml) throws Exception {
