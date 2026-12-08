@@ -10,18 +10,27 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.nio.charset.StandardCharsets;
+
 @Service
 @Transactional
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final ReporteRepository reporteRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
-            ReporteRepository reporteRepository) {
+            ReporteRepository reporteRepository,
+            PasswordEncoder passwordEncoder) {
+
         this.usuarioRepository = usuarioRepository;
         this.reporteRepository = reporteRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public List<Usuario> obtenerTodos() {
@@ -37,7 +46,17 @@ public class UsuarioService {
     }
 
     public Optional<Usuario> login(String email, String password) {
-        return usuarioRepository.findByEmailAndPassword(email, password);
+
+        if (email == null || password == null ||
+                password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            return Optional.empty();
+        }
+
+        return usuarioRepository
+                .findByEmailIgnoreCase(email.trim())
+                .filter(usuario -> passwordEncoder.matches(
+                        password,
+                        usuario.getPassword()));
     }
 
     public Usuario guardar(Usuario usuario) {
@@ -52,6 +71,38 @@ public class UsuarioService {
             if (anterior.isPresent()) {
                 rolAnterior = anterior.get().getEsadmin();
             }
+        }
+
+        if (usuario.getPassword() == null ||
+                usuario.getPassword().isBlank()) {
+
+            if (esNuevo) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe ingresar una contraseña");
+            }
+
+            Usuario anterior = usuarioRepository
+                    .findById(usuario.getId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Usuario no encontrado"));
+
+            usuario.setPassword(anterior.getPassword());
+
+        } else {
+
+            if (usuario.getPassword().length() < 8 ||
+                    usuario.getPassword()
+                            .getBytes(StandardCharsets.UTF_8).length > 72) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Contraseña inválida: mínimo 8 caracteres y máximo 72 bytes");
+            }
+
+            usuario.setPassword(
+                    passwordEncoder.encode(usuario.getPassword()));
         }
 
         Usuario guardado = usuarioRepository.save(usuario);

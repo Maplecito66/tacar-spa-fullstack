@@ -62,7 +62,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/usuarios", "/api/usuarios/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios", "/api/usuarios/**")
+                        .hasAnyAuthority("ADMIN", "ROLE_ADMIN")
 
                         // 3. Catálogo Público de Herrería y Datos Geográficos
                         .requestMatchers(HttpMethod.GET, "/api/servicios/**").permitAll()
