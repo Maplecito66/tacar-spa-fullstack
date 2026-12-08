@@ -11,6 +11,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import cl.duoc.tacar.backend.service.EmailService;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import cl.duoc.tacar.backend.service.AdjuntoCotizacionService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import java.nio.charset.StandardCharsets;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Encoding;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,15 +32,18 @@ public class CotizacionController {
     private final CotizacionService cotizacionService;
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
+    private final AdjuntoCotizacionService adjuntoService;
 
     public CotizacionController(
             CotizacionService cotizacionService,
             UsuarioRepository usuarioRepository,
-            EmailService emailService) {
+            EmailService emailService,
+            AdjuntoCotizacionService adjuntoService) {
 
         this.cotizacionService = cotizacionService;
         this.usuarioRepository = usuarioRepository;
         this.emailService = emailService;
+        this.adjuntoService = adjuntoService;
     }
 
     // Solicitud pública sin cuenta ni catálogo
@@ -43,6 +54,42 @@ public class CotizacionController {
 
         Cotizacion creada = cotizacionService
                 .crearSolicitudPublica(solicitud.toEntity());
+
+        emailService.enviarNuevaCotizacion(creada);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Confirmacion(
+                        creada.getId(),
+                        creada.getEstado(),
+                        "Solicitud recibida correctamente"));
+    }
+
+    @PostMapping(
+            value = "/publica/adjuntos",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @Operation(
+            summary = "Solicitar cotización con imágenes de referencia",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            encoding = @Encoding(
+                                    name = "solicitud",
+                                    contentType = MediaType.APPLICATION_JSON_VALUE
+                            )
+                    )
+            )
+    )
+    public ResponseEntity<Confirmacion> solicitarConAdjuntos(
+            @RequestPart("solicitud") Solicitud solicitud,
+            @RequestPart(value = "archivos", required = false)
+            List<MultipartFile> archivos) {
+
+        Cotizacion creada = cotizacionService
+                .crearSolicitudConAdjuntos(
+                        solicitud.toEntity(),
+                        archivos
+                );
 
         emailService.enviarNuevaCotizacion(creada);
 
@@ -122,6 +169,49 @@ public class CotizacionController {
 
         return ResponseEntity.ok(
                 CotizacionVista.desde(actualizada));
+    }
+
+    @GetMapping("/{id}/adjuntos")
+    @Operation(summary = "Consultar imágenes de una cotización")
+    public ResponseEntity<List<AdjuntoCotizacionService.AdjuntoVista>>
+    listarAdjuntos(
+            @PathVariable Integer id,
+            Authentication auth) {
+
+        verificarAdmin(auth);
+
+        cotizacionService.buscarPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Cotización no encontrada"));
+
+        return ResponseEntity.ok(
+                adjuntoService.listarAdjuntos(id));
+    }
+
+    @GetMapping("/{id}/adjuntos/{adjuntoId}")
+    @Operation(summary = "Descargar imagen de referencia")
+    public ResponseEntity<byte[]> descargarAdjunto(
+            @PathVariable Integer id,
+            @PathVariable Integer adjuntoId,
+            Authentication auth) {
+
+        verificarAdmin(auth);
+
+        var archivo = adjuntoService.descargar(id, adjuntoId);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        archivo.tipoContenido()))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(
+                                        archivo.nombre(),
+                                        StandardCharsets.UTF_8)
+                                .build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(archivo.contenido());
     }
 
     // Seguridad

@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional
@@ -22,15 +23,18 @@ public class CotizacionService {
     private final CotizacionRepository cotizacionRepository;
     private final UsuarioRepository usuarioRepository;
     private final ServicioHerreriaRepository servicioRepository;
+    private final AdjuntoCotizacionService adjuntoService;
 
     public CotizacionService(
             CotizacionRepository cotizacionRepository,
             UsuarioRepository usuarioRepository,
-            ServicioHerreriaRepository servicioRepository) {
+            ServicioHerreriaRepository servicioRepository,
+            AdjuntoCotizacionService adjuntoService) {
 
         this.cotizacionRepository = cotizacionRepository;
         this.usuarioRepository = usuarioRepository;
         this.servicioRepository = servicioRepository;
+        this.adjuntoService = adjuntoService;
     }
 
     // Listar todas las cotizaciones
@@ -223,5 +227,17 @@ public class CotizacionService {
                     HttpStatus.BAD_REQUEST,
                     "La medida de " + campo + " debe ser positiva");
         }
+    }
+
+    @Transactional
+    public Cotizacion crearSolicitudConAdjuntos(
+            Cotizacion datos,
+            List<MultipartFile> archivos) {
+
+        Cotizacion creada = crearSolicitudPublica(datos);
+
+        adjuntoService.guardarAdjuntos(creada, archivos);
+
+        return creada;
     }
 }

@@ -73,7 +73,8 @@ public class SecurityConfig {
                         // Solicitudes de cotización sin registro
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/cotizaciones/publica"
+                                "/api/cotizaciones/publica",
+                                "/api/cotizaciones/publica/adjuntos"
                         ).permitAll()
 
                         // 4. Funciones del CLIENTE (Carrito, Cotizaciones propias, Órdenes y Pagos Webpay)
