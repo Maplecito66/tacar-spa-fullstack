@@ -1,82 +1,94 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap');
 
 :root {
-  --tacar-orange: #FF6600;
-  --tacar-orange-hover: #E05500;
-  --tacar-orange-light: #FFF3EB;
-  --tacar-black: #111111;
-  --tacar-dark: #181B20;
-  --tacar-steel: #262A33;
+  --bg-main: #0b0b0b;
+  --bg-card: #141414;
+  --bg-card-hover: #1c1c1c;
+  --border-subtle: #262626;
+  --border-accent: rgba(255, 107, 0, 0.35);
+  --accent-orange: #ff6b00;
+  --accent-orange-hover: #e05e00;
+  --accent-whatsapp: #16a34a;
+  --accent-whatsapp-hover: #15803d;
+  --text-primary: #ffffff;
+  --text-secondary: #a3a3a3;
+  --font-display: 'Oswald', sans-serif;
+  --font-body: 'Inter', sans-serif;
 }
 
 * {
   box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  font-family: 'Inter', sans-serif;
-  background-color: var(--tacar-black);
-  color: #f1f5f9;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.5;
 }
 
-#root {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  text-align: left;
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-h1, h2, h3, h4 {
-  font-family: 'Oswald', sans-serif;
-  color: inherit;
+.text-orange {
+  color: var(--accent-orange);
 }
 
-a {
+.badge-tacar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 107, 0, 0.14);
+  color: var(--accent-orange);
+  border: 1px solid var(--border-accent);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.btn-orange {
+  background-color: var(--accent-orange);
+  color: #fff;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-decoration: none;
 }
 
-section {
-  scroll-margin-top: 110px;
+.btn-orange:hover {
+  background-color: var(--accent-orange-hover);
 }
 
-.btn.btn-tacar {
-  background-color: var(--tacar-orange);
-  color: #ffffff;
-  font-weight: 700;
-  border: 1px solid var(--tacar-orange);
-  padding: 12px 24px;
+.btn-whatsapp {
+  background-color: var(--accent-whatsapp);
+  color: #fff;
+  border: none;
+  padding: 12px 22px;
   border-radius: 8px;
-  transition: background-color 0.2s;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
 }
 
-.btn.btn-tacar:hover {
-  background-color: var(--tacar-orange-hover);
-  border-color: var(--tacar-orange-hover);
-  color: #ffffff;
-}
-
-.text-tacar {
-  color: var(--tacar-orange);
-}
-
-.steel-grid-dark {
-  background-color: #111111;
-  background-image:
-          radial-gradient(rgba(255, 102, 0, 0.10) 1px, transparent 1px),
-          radial-gradient(rgba(255, 255, 255, 0.05) 1px, #111111 1px);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
-}
-
-::selection {
-  background: #FF6600;
-  color: white;
+.btn-whatsapp:hover {
+  background-color: var(--accent-whatsapp-hover);
 }

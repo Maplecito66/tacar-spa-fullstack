@@ -1,0 +1,281 @@
+.tacar-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.site-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-main, #0b0b0b);
+}
+
+.site-main {
+  flex: 1;
+}
+
+/* Topbar */
+.tacar-topbar {
+  background-color: #14161a;
+  border-bottom: 1px solid #262626;
+  font-size: 0.78rem;
+  color: #bcbcbc;
+  padding: 8px 0;
+}
+
+.topbar-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topbar-emails {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.topbar-emails a {
+  color: #d4d4d4;
+  text-decoration: none;
+}
+
+.topbar-emails a:hover {
+  color: var(--accent-orange, #ff6b00);
+}
+
+/* Navbar */
+.tacar-navbar {
+  background-color: #0d0d0d;
+  border-bottom: 1px solid #262626;
+  padding: 12px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tacar-logo-box {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.tacar-logo-box img {
+  height: 54px;
+  width: auto;
+  display: block;
+}
+
+.tacar-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.tacar-nav-links a {
+  color: #e5e5e5;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.tacar-nav-links a:hover,
+.nav-link-destacado {
+  color: var(--accent-orange, #ff6b00) !important;
+}
+
+.nav-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dropdown-arrow {
+  background: none;
+  border: none;
+  color: #a3a3a3;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.dropdown-menu-dark {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 10px;
+  background-color: #181b20;
+  border: 1px solid #333333;
+  border-radius: 10px;
+  min-width: 210px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  z-index: 1100;
+}
+
+.dropdown-menu-dark button {
+  background: none;
+  border: none;
+  color: #e5e5e5;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.dropdown-menu-dark button:hover {
+  background-color: rgba(255, 107, 0, 0.15);
+  color: var(--accent-orange, #ff6b00);
+}
+
+/* Acciones Navbar */
+.tacar-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-cart-nav {
+  position: relative;
+  background-color: #181b20;
+  border: 1px solid #333333;
+  color: #ffffff;
+  padding: 9px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-cart-nav:hover {
+  border-color: var(--accent-orange, #ff6b00);
+  color: #ffffff;
+}
+
+.cart-badge {
+  background-color: var(--accent-orange, #ff6b00);
+  color: #ffffff;
+  font-size: 0.75rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #181b20;
+  border: 1px solid #333333;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.badge-admin-nav {
+  background-color: var(--accent-orange, #ff6b00);
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.btn-logout-mini {
+  background: none;
+  border: none;
+  color: #f87171;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-hamburger {
+  display: none;
+  background: none;
+  border: 1px solid #333333;
+  color: #ffffff;
+  font-size: 1.3rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Botón flotante WhatsApp */
+.whatsapp-float-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999;
+  background-color: var(--accent-whatsapp, #16a34a);
+  color: #ffffff;
+  padding: 13px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.whatsapp-float-btn:hover {
+  transform: translateY(-2px);
+  background-color: var(--accent-whatsapp-hover, #15803d);
+  color: #ffffff;
+}
+
+/* Footer */
+.tacar-footer {
+  background-color: #090909;
+  border-top: 2px solid var(--accent-orange, #ff6b00);
+  padding: 22px 0;
+  font-size: 0.85rem;
+  color: #a3a3a3;
+}
+
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 992px) {
+  .btn-hamburger {
+    display: inline-block;
+  }
+
+  .tacar-nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background-color: #111111;
+    border-bottom: 1px solid #333333;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .tacar-nav-links.open {
+    display: flex;
+  }
+}
