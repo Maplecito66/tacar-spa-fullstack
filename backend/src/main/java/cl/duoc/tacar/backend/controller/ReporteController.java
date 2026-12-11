@@ -12,6 +12,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Comparator;
+import java.time.LocalDateTime;
 
 
 import java.io.ByteArrayInputStream;
@@ -33,6 +41,11 @@ public class ReporteController {
         this.reporteService = reporteService;
         this.estadoReporteService = estadoReporteService;
     }
+    @Autowired
+    private OrdenService ordenService;
+
+    @Autowired
+    private CotizacionService cotizacionService;
 
     @GetMapping
     @Operation(summary = "Obtener todos los reportes de auditoría")
@@ -95,5 +108,281 @@ public class ReporteController {
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .body(new InputStreamResource(in));
         }
-    
+    // Exportar reportes comerciales
+
+    @GetMapping("/exportar/{tipo}")
+    @Operation(summary = "Exportar reporte comercial a Excel")
+    public ResponseEntity<InputStreamResource> exportarComercial(
+
+            @PathVariable("tipo") String tipo,
+
+            @RequestParam(
+                    name = "busqueda",
+                    defaultValue = ""
+            ) String busqueda,
+
+            @RequestParam(
+                    name = "estado",
+                    defaultValue = "Todos"
+            ) String estado,
+
+            @RequestParam(
+                    name = "mes",
+                    defaultValue = ""
+            ) String mes,
+
+            Authentication auth
+
+    ) throws IOException {
+
+        // Seguridad: únicamente administradores
+
+        boolean esAdmin = auth != null
+                && auth.isAuthenticated()
+                && auth.getAuthorities().stream().anyMatch(a ->
+                a.getAuthority().equals("ROLE_ADMIN")
+                        || a.getAuthority().equals("ADMIN")
+        );
+
+        if (!esAdmin) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Acceso exclusivo de administración"
+            );
+
+        }
+
+        List<Object[]> filas = new ArrayList<>();
+
+        String[] columnas;
+
+        String titulo;
+
+        String nombreArchivo;
+
+        int columnaMonto;
+
+        if (tipo.equals("cotizaciones")) {
+
+            titulo = "Reporte de cotizaciones";
+
+            nombreArchivo = "Reporte_Cotizaciones_TACAR.xlsx";
+
+            columnas = new String[] {
+                    "ID",
+                    "Cliente",
+                    "Proyecto",
+                    "Comuna",
+                    "Fecha",
+                    "Presupuesto",
+                    "Estado"
+            };
+
+            columnaMonto = 5;
+
+            List<Cotizacion> cotizaciones =
+                    cotizacionService.listarTodas();
+
+            for (Cotizacion c : cotizaciones) {
+
+                if (!coincideFiltro(
+                        busqueda,
+                        estado,
+                        mes,
+                        c.getEstado(),
+                        c.getFechaSolicitud(),
+                        c.getId(),
+                        c.getNombreContacto(),
+                        c.getTipoProyecto()
+                )) {
+                    continue;
+                }
+
+                filas.add(new Object[] {
+
+                        c.getId(),
+                        c.getNombreContacto(),
+                        c.getTipoProyecto(),
+                        c.getComuna(),
+                        c.getFechaSolicitud(),
+                        c.getMontoCotizado(),
+                        c.getEstado()
+
+                });
+
+            }
+
+        } else if (
+                tipo.equals("ventas") ||
+                        tipo.equals("ordenes")
+        ) {
+
+            boolean esVenta = tipo.equals("ventas");
+
+            titulo = esVenta
+                    ? "Reporte de ventas"
+                    : "Reporte de órdenes";
+
+            nombreArchivo = esVenta
+                    ? "Reporte_Ventas_TACAR.xlsx"
+                    : "Reporte_Ordenes_TACAR.xlsx";
+
+            columnas = new String[] {
+                    "ID",
+                    "Cliente",
+                    "Fecha",
+                    "Dirección de entrega",
+                    "Total",
+                    "Estado"
+            };
+
+            columnaMonto = 4;
+
+            List<String> estadosPagados = List.of(
+                    "PAGADO",
+                    "EN_FABRICACION",
+                    "LISTO_ENTREGA",
+                    "ENTREGADO"
+            );
+
+            List<Orden> ordenes =
+                    ordenService.obtenerTodas();
+
+            for (Orden o : ordenes) {
+
+                String estadoOrden =
+                        o.getEstadoOrden() == null
+                                ? ""
+                                : o.getEstadoOrden().getNombreEstado();
+
+                String cliente =
+                        o.getUsuario() == null
+                                ? ""
+                                : o.getUsuario().getNombre();
+
+                // En ventas excluimos órdenes canceladas
+                // y pendientes de pago.
+
+                if (esVenta &&
+                        !estadosPagados.contains(estadoOrden)) {
+
+                    continue;
+
+                }
+
+                if (!coincideFiltro(
+                        busqueda,
+                        estado,
+                        mes,
+                        estadoOrden,
+                        o.getFecha(),
+                        o.getId(),
+                        cliente
+                )) {
+                    continue;
+                }
+
+                filas.add(new Object[] {
+
+                        o.getId(),
+                        cliente,
+                        o.getFecha(),
+                        o.getDireccionEntrega(),
+                        o.getTotal(),
+                        estadoOrden
+
+                });
+
+            }
+
+        } else {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tipo de reporte no válido"
+            );
+
+        }
+
+        // Ordenar del registro más reciente al más antiguo
+
+        filas.sort(
+                Comparator.comparingInt(
+                        (Object[] fila) ->
+                                ((Number) fila[0]).intValue()
+                ).reversed()
+        );
+
+        ByteArrayInputStream archivo =
+                ExcelGenerator.reporteComercialToExcel(
+                        titulo,
+                        columnas,
+                        filas,
+                        columnaMonto
+                );
+
+        return ResponseEntity.ok()
+
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + nombreArchivo
+                )
+
+                .contentType(
+                        MediaType.parseMediaType(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        )
+                )
+
+                .body(new InputStreamResource(archivo));
+
+    }
+
+// Aplicar los mismos filtros utilizados en React
+
+    private boolean coincideFiltro(
+            String busqueda,
+            String estado,
+            String mes,
+            String estadoRegistro,
+            LocalDateTime fecha,
+            Object... valores
+    ) {
+
+        boolean coincideEstado =
+                "Todos".equals(estado)
+                        || estado.equals(estadoRegistro);
+
+        boolean coincideMes =
+                mes.isBlank()
+                        || (fecha != null
+                        && fecha.toString().startsWith(mes));
+
+        String texto = busqueda
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        boolean coincideBusqueda = texto.isEmpty();
+
+        for (Object valor : valores) {
+
+            if (valor != null &&
+                    valor.toString()
+                            .toLowerCase(Locale.ROOT)
+                            .contains(texto)) {
+
+                coincideBusqueda = true;
+
+                break;
+
+            }
+
+        }
+
+        return coincideEstado
+                && coincideMes
+                && coincideBusqueda;
+
+    }
 }

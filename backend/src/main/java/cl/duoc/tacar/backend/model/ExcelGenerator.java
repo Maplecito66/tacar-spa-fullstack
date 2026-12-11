@@ -3,7 +3,7 @@ package cl.duoc.tacar.backend.model;
 
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
+import java.time.LocalDateTime;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -158,6 +158,225 @@ public class ExcelGenerator {
             workbook.write(out);
 
             return new ByteArrayInputStream(out.toByteArray());
+        }
+    }
+    public static ByteArrayInputStream reporteComercialToExcel(
+            String titulo,
+            String[] columnas,
+            List<Object[]> registros,
+            int columnaMonto) throws IOException {
+
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            Sheet sheet = workbook.createSheet("Reporte TACAR");
+
+            // Estilo del título
+
+            CellStyle estiloTitulo = workbook.createCellStyle();
+
+            Font fuenteTitulo = workbook.createFont();
+            fuenteTitulo.setBold(true);
+            fuenteTitulo.setFontHeightInPoints((short) 18);
+
+            estiloTitulo.setFont(fuenteTitulo);
+
+            Row filaTitulo = sheet.createRow(0);
+            Cell celdaTitulo = filaTitulo.createCell(0);
+
+            celdaTitulo.setCellValue("TACAR SpA - " + titulo);
+            celdaTitulo.setCellStyle(estiloTitulo);
+
+            sheet.addMergedRegion(
+                    new org.apache.poi.ss.util.CellRangeAddress(
+                            0, 0, 0, columnas.length - 1
+                    )
+            );
+
+            filaTitulo.setHeightInPoints(30);
+
+            // Cantidad de registros
+
+            Row filaResumen = sheet.createRow(1);
+
+            filaResumen.createCell(0).setCellValue(
+                    "Total de registros: " + registros.size()
+            );
+
+            // Estilo de los encabezados
+
+            CellStyle estiloEncabezado = workbook.createCellStyle();
+
+            estiloEncabezado.setFillForegroundColor(
+                    IndexedColors.BLACK.getIndex()
+            );
+
+            estiloEncabezado.setFillPattern(
+                    FillPatternType.SOLID_FOREGROUND
+            );
+
+            Font fuenteEncabezado = workbook.createFont();
+
+            fuenteEncabezado.setBold(true);
+            fuenteEncabezado.setColor(
+                    IndexedColors.WHITE.getIndex()
+            );
+
+            estiloEncabezado.setFont(fuenteEncabezado);
+
+            // Formato de moneda
+
+            DataFormat formato = workbook.createDataFormat();
+
+            CellStyle estiloMonto = workbook.createCellStyle();
+
+            estiloMonto.setDataFormat(
+                    formato.getFormat("\"$\"#,##0")
+            );
+
+            // Formato de fecha
+
+            CellStyle estiloFecha = workbook.createCellStyle();
+
+            estiloFecha.setDataFormat(
+                    formato.getFormat("dd/mm/yyyy hh:mm")
+            );
+
+            // Estilo del total
+
+            CellStyle estiloTotal = workbook.createCellStyle();
+
+            Font fuenteTotal = workbook.createFont();
+
+            fuenteTotal.setBold(true);
+
+            estiloTotal.setFont(fuenteTotal);
+
+            estiloTotal.setFillForegroundColor(
+                    IndexedColors.LIGHT_ORANGE.getIndex()
+            );
+
+            estiloTotal.setFillPattern(
+                    FillPatternType.SOLID_FOREGROUND
+            );
+
+            estiloTotal.setDataFormat(
+                    formato.getFormat("\"$\"#,##0")
+            );
+
+            // Crear encabezados
+
+            Row encabezado = sheet.createRow(3);
+
+            for (int i = 0; i < columnas.length; i++) {
+
+                Cell celda = encabezado.createCell(i);
+
+                celda.setCellValue(columnas[i]);
+                celda.setCellStyle(estiloEncabezado);
+
+            }
+
+            // Agregar los registros
+
+            int numeroFila = 4;
+
+            double total = 0;
+
+            for (Object[] registro : registros) {
+
+                Row fila = sheet.createRow(numeroFila++);
+
+                for (int i = 0; i < registro.length; i++) {
+
+                    Cell celda = fila.createCell(i);
+
+                    Object valor = registro[i];
+
+                    if (valor instanceof Number numero) {
+
+                        celda.setCellValue(numero.doubleValue());
+
+                        if (i == columnaMonto) {
+
+                            celda.setCellStyle(estiloMonto);
+
+                            total += numero.doubleValue();
+
+                        }
+
+                    } else if (valor instanceof LocalDateTime fecha) {
+
+                        celda.setCellValue(fecha);
+                        celda.setCellStyle(estiloFecha);
+
+                    } else {
+
+                        celda.setCellValue(
+                                valor == null ? "" : valor.toString()
+                        );
+
+                    }
+
+                }
+
+            }
+
+            // Fila con el monto total
+
+            Row filaTotal = sheet.createRow(numeroFila + 1);
+
+            Cell etiquetaTotal = filaTotal.createCell(0);
+
+            etiquetaTotal.setCellValue("TOTAL");
+            etiquetaTotal.setCellStyle(estiloTotal);
+
+            Cell montoTotal = filaTotal.createCell(columnaMonto);
+
+            montoTotal.setCellValue(total);
+            montoTotal.setCellStyle(estiloTotal);
+
+            // Anchos fijos para evitar problemas en Railway
+
+            for (int i = 0; i < columnas.length; i++) {
+
+                int ancho = switch (columnas[i]) {
+
+                    case "ID" -> 10;
+                    case "Cliente" -> 32;
+                    case "Proyecto" -> 38;
+                    case "Dirección de entrega" -> 48;
+                    case "Comuna" -> 24;
+                    case "Fecha" -> 23;
+                    case "Estado" -> 28;
+
+                    default -> 22;
+
+                };
+
+                sheet.setColumnWidth(i, ancho * 256);
+
+            }
+
+            // Mantener visibles los encabezados
+
+            sheet.createFreezePane(0, 4);
+
+            // Filtros propios de Excel
+
+            sheet.setAutoFilter(
+                    new org.apache.poi.ss.util.CellRangeAddress(
+                            3,
+                            Math.max(3, numeroFila - 1),
+                            0,
+                            columnas.length - 1
+                    )
+            );
+
+            workbook.write(out);
+
+            return new ByteArrayInputStream(out.toByteArray());
+
         }
     }
 }

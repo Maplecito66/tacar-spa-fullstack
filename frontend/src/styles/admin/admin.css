@@ -1,0 +1,592 @@
+/* Estructura general */
+
+.admin-layout {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f4f5f7;
+    color: #222222;
+    font-family: 'Inter', Arial, sans-serif;
+}
+
+.admin-layout h1,
+.admin-layout h2,
+.admin-layout h3,
+.admin-layout h4 {
+    font-family: 'Inter', Arial, sans-serif;
+    text-transform: none;
+    color: #222222;
+}
+
+/* Menú lateral */
+
+.admin-sidebar {
+    width: 250px;
+    min-width: 250px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: #17191d;
+    color: white;
+    padding: 24px 16px;
+    overflow-y: auto;
+}
+
+.admin-marca {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #383838;
+}
+
+.admin-marca img {
+    width: 165px;
+    max-height: 90px;
+    object-fit: contain;
+}
+
+.admin-marca small {
+    color: #aaaaaa;
+    font-size: 12px;
+}
+
+.admin-menu-titulo {
+    font-size: 11px;
+    font-weight: 600;
+    color: #999999;
+    letter-spacing: 1px;
+    margin: 0 12px 12px;
+}
+
+/* Enlaces del menú */
+
+.admin-link {
+    display: block;
+    padding: 12px 15px;
+    color: #dddddd;
+    text-decoration: none;
+    font-size: 14px;
+    border-radius: 7px;
+    transition: background-color 0.2s;
+}
+
+.admin-link:hover {
+    background-color: #303238;
+    color: white;
+}
+
+.admin-link.active {
+    background-color: #ff6600;
+    color: white;
+    font-weight: 600;
+}
+
+.admin-sidebar-inferior {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 24px;
+}
+
+/* Área principal */
+
+.admin-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    background-color: white;
+    border-bottom: 1px solid #e2e5e9;
+    padding: 18px 28px;
+}
+
+.admin-contenido {
+    padding: 28px;
+}
+
+/* Tarjetas del dashboard */
+
+.admin-card {
+    background-color: white;
+    border: 1px solid #e2e5e9;
+    border-radius: 10px;
+    padding: 22px;
+    height: 100%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.admin-metrica {
+    font-size: 32px;
+    font-weight: 700;
+    color: #222222;
+}
+
+/* Tablas */
+
+.admin-layout .table {
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.admin-layout .table th {
+    background-color: #f8f9fa;
+    color: #555555;
+    font-weight: 600;
+}
+
+/* Botones principales */
+
+.admin-btn-primary {
+    background-color: #ff6600;
+    border: 1px solid #ff6600;
+    color: white;
+}
+
+.admin-btn-primary:hover {
+    background-color: #e05500;
+    border-color: #e05500;
+    color: white;
+}
+
+/* Diseño adaptable a celulares */
+
+.admin-overlay {
+    display: none;
+}
+
+@media (max-width: 767px) {
+
+    .admin-sidebar {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100dvh;
+        z-index: 1050;
+    }
+
+    .admin-sidebar.abierto {
+        display: flex;
+    }
+
+    .admin-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+    }
+
+    .admin-contenido {
+        padding: 16px;
+    }
+
+    .admin-header {
+        padding: 14px;
+    }
+
+    .admin-card {
+        padding: 16px;
+    }
+}
+/* =========================================
+   ESTILOS COMPLEMENTARIOS ADMINISTRADOR
+   ========================================= */
+
+/* Menú lateral compacto */
+
+.admin-sidebar {
+    padding: 18px 16px;
+    height: 100dvh;
+    scrollbar-width: thin;
+    scrollbar-color: #444 transparent;
+}
+
+.admin-marca {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+}
+
+.admin-marca img {
+    max-height: 75px;
+}
+
+.admin-sidebar .nav {
+    gap: 4px !important;
+}
+
+.admin-link {
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+.admin-sidebar-inferior {
+    padding-top: 16px;
+    gap: 8px;
+}
+
+.admin-sidebar-inferior .btn {
+    font-size: 13px;
+}
+
+/* Identidad del administrador */
+
+.admin-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 95px;
+    height: 95px;
+    border-radius: 50%;
+    background-color: #fff0e6;
+    color: #e05500;
+    font-size: 40px;
+    font-weight: 700;
+}
+
+/* Formularios administrativos */
+
+.admin-layout .form-label,
+.admin-modal .form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #444444;
+}
+
+.admin-layout .form-control,
+.admin-layout .form-select,
+.admin-modal .form-control,
+.admin-modal .form-select {
+    background-color: white;
+    color: #222222;
+    border: 1px solid #d9dde2;
+    border-radius: 7px;
+    min-height: 40px;
+    font-size: 14px;
+}
+
+.admin-layout .form-control:focus,
+.admin-layout .form-select:focus,
+.admin-modal .form-control:focus,
+.admin-modal .form-select:focus {
+    border-color: #ff6600;
+    box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.12);
+}
+
+.admin-modal .form-control[readonly] {
+    background-color: #f2f3f5;
+}
+
+.admin-layout .form-check-input:checked,
+.admin-modal .form-check-input:checked {
+    background-color: #ff6600;
+    border-color: #ff6600;
+}
+
+/* Ventanas administrativas */
+
+.admin-modal .modal-content {
+    background-color: white;
+    color: #222222;
+    border: none;
+    border-radius: 12px;
+}
+
+.admin-modal .modal-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e2e5e9;
+    padding: 20px;
+}
+
+.admin-modal .modal-body {
+    padding: 24px;
+}
+
+.admin-modal .modal-footer {
+    border-top: 1px solid #e2e5e9;
+    padding: 16px 24px;
+}
+
+.admin-modal h1,
+.admin-modal h2,
+.admin-modal h3,
+.admin-modal h4,
+.admin-modal h5,
+.admin-modal .modal-title {
+    color: #222222;
+    font-family: 'Inter', Arial, sans-serif;
+    text-transform: none;
+}
+
+/* Tablas */
+
+.admin-layout .table td {
+    vertical-align: middle;
+    padding: 12px;
+}
+
+.admin-layout .table th {
+    padding: 12px;
+    white-space: nowrap;
+}
+
+.admin-layout .badge {
+    font-weight: 500;
+    padding: 7px 9px;
+}
+
+.admin-layout .btn-sm {
+    font-size: 12px;
+}
+
+/* Vista móvil */
+
+@media (max-width: 767px) {
+
+    .admin-layout .admin-card {
+        padding: 16px;
+    }
+
+    .admin-modal .modal-body {
+        padding: 16px;
+    }
+
+    .admin-sidebar {
+        width: 245px;
+        min-width: 245px;
+    }
+
+    .admin-header {
+        font-size: 13px;
+    }
+}
+/* =========================================
+   MEJORAS VISUALES ADMINISTRADOR
+   ========================================= */
+
+/* Iconos */
+
+.admin-icon {
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* Navegación administrativa */
+
+.admin-sidebar .admin-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 42px;
+}
+
+.admin-sidebar .admin-link svg {
+    opacity: 0.85;
+}
+
+.admin-sidebar .admin-link.active svg {
+    opacity: 1;
+}
+
+.admin-sidebar .admin-menu-titulo {
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    margin-bottom: 8px;
+}
+
+.admin-sidebar-inferior {
+    border-top: 1px solid #383838;
+    padding-top: 16px;
+    gap: 4px;
+}
+
+.admin-sidebar .admin-logout {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    color: #efb0b0;
+    font-family: inherit;
+    font-weight: normal;
+    text-transform: none;
+}
+
+.admin-sidebar .admin-logout:hover {
+    background-color: #45292c;
+    color: white;
+}
+
+/* Tarjetas de indicadores */
+
+.admin-indicador {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.admin-indicador-icono {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background-color: #fff0e6;
+    color: #e05500;
+    flex-shrink: 0;
+}
+
+.admin-indicador .admin-metrica {
+    font-size: clamp(22px, 2.2vw, 30px);
+    overflow-wrap: anywhere;
+}
+
+.admin-enlace-detalle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #c74f00;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 15px;
+}
+
+.admin-enlace-detalle:hover {
+    color: #a83c00;
+    text-decoration: underline;
+}
+
+/* Operaciones pendientes */
+
+.admin-tarea {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid #e2e5e9;
+    border-radius: 8px;
+    color: #444444;
+    background-color: #f8f9fa;
+    text-decoration: none;
+    font-size: 13px;
+    height: 100%;
+}
+
+.admin-tarea strong {
+    margin-left: auto;
+    color: #d35400;
+    font-size: 18px;
+}
+
+.admin-tarea:hover {
+    background-color: #fff0e6;
+    border-color: #ff6600;
+    color: #222222;
+}
+
+/* Gráficos */
+
+.admin-layout .progress {
+    background-color: #edf0f3;
+    border-radius: 6px;
+}
+
+/* Miniaturas del catálogo */
+
+.admin-servicio-imagen {
+    width: 65px;
+    height: 52px;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #eceef1;
+    border: 1px solid #e2e5e9;
+    flex-shrink: 0;
+}
+
+.admin-servicio-imagen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Mejoras para dispositivos móviles */
+
+@media (max-width: 767px) {
+
+    .admin-indicador .admin-metrica {
+        font-size: 25px;
+    }
+
+    .admin-servicio-imagen {
+        width: 50px;
+        height: 45px;
+    }
+}
+/* =========================================
+   REPORTES Y ESTADÍSTICAS
+   ========================================= */
+
+.admin-reportes-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #e2e5e9;
+    border-radius: 10px;
+    background-color: white;
+}
+
+.admin-layout .admin-reporte-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    background-color: transparent;
+    color: #555555;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.admin-layout .admin-reporte-tab:hover {
+    background-color: #f4f5f7;
+    color: #222222;
+}
+
+.admin-layout .admin-reporte-tab.activo {
+    background-color: #ff6600;
+    color: white;
+}
+
+.admin-layout .admin-reporte-tab:focus-visible {
+    outline: 2px solid #ff6600;
+    outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+
+    .admin-layout .admin-reporte-tab {
+        flex: 1 1 40%;
+        padding: 10px;
+        font-size: 13px;
+    }
+
+}
