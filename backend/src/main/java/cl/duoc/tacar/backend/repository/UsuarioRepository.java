@@ -10,4 +10,6 @@ public interface UsuarioRepository
     Optional<Usuario> findByEmail(String email);
 
     Optional<Usuario> findByEmailIgnoreCase(String email);
+
+    Optional<Usuario> findByGoogleSub(String googleSub);
 }

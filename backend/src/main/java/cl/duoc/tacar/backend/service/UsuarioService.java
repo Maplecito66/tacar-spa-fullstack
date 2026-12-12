@@ -3,6 +3,7 @@ package cl.duoc.tacar.backend.service;
 import cl.duoc.tacar.backend.model.*;
 import cl.duoc.tacar.backend.repository.*;
 
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +71,7 @@ public class UsuarioService {
 
             if (anterior.isPresent()) {
                 rolAnterior = anterior.get().getEsadmin();
+                usuario.setGoogleSub(anterior.get().getGoogleSub());
             }
         }
 
@@ -147,6 +149,36 @@ public class UsuarioService {
         reporteRepository.save(reporte);
 
         return guardado;
+    }
+
+    public Usuario loginGoogle(
+            String googleSub,
+            String email,
+            String nombre) {
+
+        Optional<Usuario> existente =
+                usuarioRepository.findByGoogleSub(googleSub);
+
+        if (existente.isPresent()) {
+            return existente.get();
+        }
+
+        if (usuarioRepository.findByEmailIgnoreCase(email).isPresent()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este correo ya tiene una cuenta. Ingresa con tu contraseña."
+            );
+        }
+
+        Usuario nuevo = new Usuario();
+
+        nuevo.setNombre(nombre);
+        nuevo.setEmail(email);
+        nuevo.setGoogleSub(googleSub);
+        nuevo.setPassword(UUID.randomUUID().toString());
+        nuevo.setEsadmin(false);
+
+        return guardar(nuevo);
     }
 
     public void eliminar(Integer id) {
