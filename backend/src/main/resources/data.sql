@@ -3,9 +3,9 @@
 -- ==========================================
 INSERT INTO categorias (nombre_categoria) VALUES
 ('Portones Corte Láser'),
-('Escaleras a Medida'),
-('Muebles Industriales'),
-('Estructuras y Cierres');
+('Escaleras y barandas'),
+('Muebles Rack'),
+('Puertas y rejas');
 
 -- ==========================================
 -- 2. ESTADOS DE ÓRDENES Y REPORTES
