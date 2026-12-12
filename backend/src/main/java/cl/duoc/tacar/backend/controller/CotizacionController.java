@@ -150,6 +150,32 @@ public class CotizacionController {
                 .body(CotizacionVista.desde(creada));
     }
 
+    @PostMapping("/usuario/{usuarioId}/rapida")
+    @Operation(summary = "Registrar cotización rápida de un cliente")
+    public ResponseEntity<Confirmacion> solicitarRapida(
+
+            @PathVariable Integer usuarioId,
+            @RequestBody Solicitud solicitud,
+            Authentication auth) {
+
+        verificarAccesoUsuario(usuarioId, auth);
+
+        Cotizacion creada = cotizacionService.crearSolicitud(
+                usuarioId,
+                null,
+                solicitud.toEntity()
+        );
+
+        emailService.enviarNuevaCotizacion(creada);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Confirmacion(
+                        creada.getId(),
+                        creada.getEstado(),
+                        "Cotización registrada correctamente"
+                ));
+    }
+
     // TACAR establece el presupuesto
     @PutMapping("/{id}/tasar")
     @Operation(summary = "Establecer presupuesto del proyecto")
