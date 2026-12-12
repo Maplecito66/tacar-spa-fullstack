@@ -8,6 +8,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import cl.duoc.tacar.backend.model.Cotizacion;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.scheduling.annotation.Async;
 
 import java.time.format.DateTimeFormatter;
 
@@ -30,6 +31,27 @@ public class EmailService {
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
+    }
+
+    public boolean notificacionesActivas() {
+        return notificacionesCotizacion
+                && !correoCotizaciones.isBlank();
+    }
+
+    @Async("correoExecutor")
+    public void enviarCotizacionAsync(Cotizacion cotizacion) {
+
+        long inicio = System.currentTimeMillis();
+
+        boolean enviado = enviarNuevaCotizacion(cotizacion);
+
+        long duracion = System.currentTimeMillis() - inicio;
+
+        System.out.println(
+                "[CORREO] Cotización #" + cotizacion.getId()
+                        + " | Enviado: " + enviado
+                        + " | Tiempo: " + duracion + " ms"
+        );
     }
 
     public boolean enviarComprobantesPago(PagoTransferencia pago, String emailCliente, String nombreCliente, String conceptoServicio) {

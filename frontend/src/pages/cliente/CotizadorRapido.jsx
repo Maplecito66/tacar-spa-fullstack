@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../service/api';
@@ -40,6 +40,7 @@ export default function CotizadorRapido() {
   const [telefono, setTelefono] = useState(usuario?.telefono || '');
   const [correo, setCorreo] = useState(usuario?.email || '');
   const [enviando, setEnviando] = useState(false);
+  const enviandoRef = useRef(false);
   const [error, setError] = useState('');
 
   // Cargar comunas desde Spring Boot (data.sql)
@@ -130,31 +131,51 @@ export default function CotizadorRapido() {
   };
 
   const enviarCotizacion = async (medio) => {
-    if (enviando) return;
+    if (enviandoRef.current) return;
 
+    enviandoRef.current = true;
     setEnviando(true);
     setError('');
     setMensajeEstado('');
 
     try {
       const cotizacion = await guardarCotizacion();
-      const resumen = `Solicitud #${cotizacion.id}\n` +
-          construirResumenTexto() +
-          `\n• Teléfono: ${telefono.trim()}`;
-
-      setMensajeEstado(`Cotización #${cotizacion.id} registrada correctamente.`);
 
       if (medio === 'whatsapp') {
-        const mensaje = encodeURIComponent(resumen);
-        window.location.href = `https://wa.me/56932147684?text=${mensaje}`;
+        const resumen = `Solicitud #${cotizacion.id}\n` +
+            construirResumenTexto() +
+            `\n• Teléfono: ${telefono.trim()}`;
+
+        setMensajeEstado(
+            `Cotización #${cotizacion.id} registrada correctamente.`
+        );
+
+        window.location.href =
+            `https://wa.me/56932147684?text=${encodeURIComponent(resumen)}`;
+
+      } else if (cotizacion.correoProgramado) {
+
+        setMensajeEstado(
+            `Cotización #${cotizacion.id} recibida correctamente. ` +
+            'La notificación por correo está en proceso.'
+        );
+
       } else {
-        const asunto = encodeURIComponent(`Cotización TACAR #${cotizacion.id}`);
-        const cuerpo = encodeURIComponent(resumen);
-        window.location.href = `mailto:gestiondigital.tacar@gmail.com?subject=${asunto}&body=${cuerpo}`;
+
+        setMensajeEstado(
+            `Cotización #${cotizacion.id} registrada correctamente.`
+        );
+
+        setError(
+            'La notificación por correo no pudo programarse, ' +
+            'pero tu solicitud quedó registrada en nuestro sistema.'
+        );
       }
+
     } catch (err) {
       setError(err.message || 'No se pudo registrar la cotización.');
     } finally {
+      enviandoRef.current = false;
       setEnviando(false);
     }
   };

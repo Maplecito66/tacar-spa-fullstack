@@ -5,7 +5,7 @@ import Footer from './Footer';
 import './organisms.css';
 
 export default function Layout() {
-  const telefonoWsp = '56987654321';
+    const telefonoWsp = '56932147684';
   const mensajeWsp = encodeURIComponent(
     'Hola TACAR SpA, me gustaría hacer una consulta sobre un proyecto de herrería/estructura.'
   );

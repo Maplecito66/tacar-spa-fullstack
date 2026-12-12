@@ -19,6 +19,7 @@ import org.springframework.http.ContentDisposition;
 import java.nio.charset.StandardCharsets;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
+import org.springframework.core.task.TaskRejectedException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,6 +47,21 @@ public class CotizacionController {
         this.adjuntoService = adjuntoService;
     }
 
+    private boolean programarCorreo(Cotizacion cotizacion) {
+
+        if (!emailService.notificacionesActivas()) {
+            return false;
+        }
+
+        try {
+            emailService.enviarCotizacionAsync(cotizacion);
+            return true;
+
+        } catch (TaskRejectedException e) {
+            return false;
+        }
+    }
+
     // Solicitud pública sin cuenta ni catálogo
     @PostMapping("/publica")
     @Operation(summary = "Solicitar cotización sin registrarse")
@@ -55,13 +71,15 @@ public class CotizacionController {
         Cotizacion creada = cotizacionService
                 .crearSolicitudPublica(solicitud.toEntity());
 
-        emailService.enviarNuevaCotizacion(creada);
+        boolean correoProgramado = programarCorreo(creada);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new Confirmacion(
                         creada.getId(),
                         creada.getEstado(),
-                        "Solicitud recibida correctamente"));
+                        "Cotización registrada correctamente",
+                        correoProgramado
+                ));
     }
 
     @PostMapping(
@@ -91,13 +109,15 @@ public class CotizacionController {
                         archivos
                 );
 
-        emailService.enviarNuevaCotizacion(creada);
+        boolean correoProgramado = programarCorreo(creada);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new Confirmacion(
                         creada.getId(),
                         creada.getEstado(),
-                        "Solicitud recibida correctamente"));
+                        "Cotización registrada correctamente",
+                        correoProgramado
+                ));
     }
 
     // Panel administrativo
@@ -166,13 +186,14 @@ public class CotizacionController {
                 solicitud.toEntity()
         );
 
-        emailService.enviarNuevaCotizacion(creada);
+        boolean correoProgramado = programarCorreo(creada);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new Confirmacion(
                         creada.getId(),
                         creada.getEstado(),
-                        "Cotización registrada correctamente"
+                        "Cotización registrada correctamente",
+                        correoProgramado
                 ));
     }
 
@@ -317,7 +338,8 @@ public class CotizacionController {
     public record Confirmacion(
             Integer id,
             String estado,
-            String mensaje) {}
+            String mensaje,
+            boolean correoProgramado) {}
 
     // Respuesta sin contraseñas ni entidades privadas
     public record CotizacionVista(

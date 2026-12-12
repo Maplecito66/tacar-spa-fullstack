@@ -56,7 +56,7 @@ export default function Navbar() {
       <div className="tacar-navbar">
         <div className="tacar-container navbar-inner">
           <Link to="/" className="tacar-logo-box" onClick={() => setMenuMobileAbierto(false)}>
-            <img src="/img/logo-tacar.svg" alt="TACAR SpA" />
+            <img src="/logo-tacar.svg.svg" alt="TACAR SpA" />
           </Link>
 
           <button
