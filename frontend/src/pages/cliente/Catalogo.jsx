@@ -139,7 +139,7 @@ export default function Catalogo() {
       <div className="tacar-container">
         {servicioDetalle ? (
           /* ==========================================
-             VISTA DETALLE DE SERVICIO / PRODUCTO
+             VISTA DETALLE DE SERVICIO / PRODUCTO (?id=)
              ========================================== */
           <div>
             <div className="mb-4">
@@ -160,8 +160,9 @@ export default function Catalogo() {
                   <div className="catalogo-detalle-img">
                     <img
                       src={
+                        servicioDetalle.imagen ||
                         servicioDetalle.imagenUrl ||
-                        'https://via.placeholder.com/600x400?text=TACAR+SpA'
+                        '/Porton_corte_laser.jpg'
                       }
                       alt={servicioDetalle.nombre}
                     />
@@ -178,11 +179,20 @@ export default function Catalogo() {
                   <h1 className="titulo-seccion mb-3">{servicioDetalle.nombre}</h1>
                   <p className="hero-descripcion mb-4">{servicioDetalle.descripcion}</p>
 
-                  <div className="catalogo-detalle-precio mb-4">
+                  <div className="catalogo-detalle-precio mb-2">
                     {Number(servicioDetalle.precioBase || 0) > 0
                       ? formatearCLP(servicioDetalle.precioBase)
                       : 'Fabricación a Medida (Cotización Personalizada)'}
                   </div>
+
+                  {(servicioDetalle.unidadCobro || servicioDetalle.unidad_cobro) && (
+                    <p className="text-secondary small text-uppercase mb-4">
+                      Modalidad:{' '}
+                      <strong>
+                        {servicioDetalle.unidadCobro || servicioDetalle.unidad_cobro}
+                      </strong>
+                    </p>
+                  )}
 
                   <div className="d-flex flex-wrap gap-3">
                     {Number(servicioDetalle.precioBase || 0) > 0 && (
@@ -224,7 +234,7 @@ export default function Catalogo() {
                 <input
                   type="text"
                   className="form-control catalogo-input-dark"
-                  placeholder="Buscar portón, escalera, escritorio..."
+                  placeholder="Buscar portón, escalera, mueble, reja..."
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                 />
@@ -285,6 +295,7 @@ export default function Catalogo() {
                       servicio={srv}
                       onAgregarCarrito={handleAgregarCarrito}
                       onCotizar={handleIrACotizar}
+                      onVerDetalle={() => navigate(`/catalogo/${srv.id}`)}
                     />
                   </div>
                 ))}

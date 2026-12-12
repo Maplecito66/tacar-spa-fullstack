@@ -11,7 +11,9 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import App from './App.jsx';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'TU_CLIENT_ID_DE_GOOGLE.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  '37617217873-njj8emqirv4mctbftvmi8rkme9lp9klc.apps.googleusercontent.com';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

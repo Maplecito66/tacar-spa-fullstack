@@ -8,10 +8,11 @@ export default function Carrito() {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const {
-    carrito,
+    itemsCarrito = [],
+    cargandoCarrito,
     actualizarCantidad,
     eliminarDelCarrito,
-    vaciarCarrito,
+    limpiarCarrito,
     obtenerSubtotal,
     obtenerTotalItems
   } = useCart();
@@ -34,8 +35,8 @@ export default function Carrito() {
             </p>
           </div>
 
-          {carrito.length > 0 && (
-            <Boton variante="outline" onClick={vaciarCarrito}>
+          {itemsCarrito.length > 0 && (
+            <Boton variante="outline" onClick={limpiarCarrito}>
               🗑️ Vaciar Carrito
             </Boton>
           )}
@@ -51,11 +52,16 @@ export default function Carrito() {
               Ingresar a mi Cuenta
             </Boton>
           </div>
-        ) : carrito.length === 0 ? (
+        ) : cargandoCarrito ? (
+          <div className="hero-tarjeta text-center py-5">
+            <p className="text-secondary mb-0">Cargando productos de tu carrito...</p>
+          </div>
+        ) : itemsCarrito.length === 0 ? (
           <div className="hero-tarjeta text-center py-5">
             <h2 className="h4 mb-2">Tu carrito está vacío</h2>
             <p className="text-secondary mb-4">
-              Explora nuestros muebles industriales, puertas y productos con precio directo en el catálogo.
+              Explora nuestros muebles industriales, puertas y productos con precio directo en el
+              catálogo.
             </p>
             <div className="d-flex justify-content-center flex-wrap gap-3">
               <Boton to="/catalogo" variante="orange">
@@ -68,25 +74,19 @@ export default function Carrito() {
           </div>
         ) : (
           <div className="row g-4">
-            {/* Listado de ítems */}
             <div className="col-lg-8">
               <div className="d-flex flex-column gap-3">
-                {carrito.map((item) => {
-                  const idProd = item.servicioId || item.id;
-                  const precioUnit = Number(item.precioBase || item.precio || 0);
+                {itemsCarrito.map((item) => {
+                  const precioUnit = Number(item.precio || item.precioBase || 0);
                   const cantidad = Number(item.cantidad || 1);
 
                   return (
-                    <article key={idProd} className="hero-tarjeta p-3">
+                    <article key={item.id} className="hero-tarjeta p-3">
                       <div className="row align-items-center g-3">
                         <div className="col-sm-3">
                           <div className="carrito-item-img">
                             <img
-                              src={
-                                item.imagenUrl ||
-                                item.imagen ||
-                                'https://via.placeholder.com/300x220?text=TACAR+SpA'
-                              }
+                              src={item.imagen || '/Porton_corte_laser.jpg'}
                               alt={item.nombre}
                             />
                           </div>
@@ -100,7 +100,7 @@ export default function Carrito() {
                           <button
                             type="button"
                             className="carrito-btn-eliminar"
-                            onClick={() => eliminarDelCarrito(idProd)}
+                            onClick={() => eliminarDelCarrito(item.id)}
                           >
                             ✕ Quitar producto
                           </button>
@@ -110,7 +110,7 @@ export default function Carrito() {
                           <div className="carrito-qty-controls mb-2">
                             <button
                               type="button"
-                              onClick={() => actualizarCantidad(idProd, cantidad - 1)}
+                              onClick={() => actualizarCantidad(item.id, cantidad - 1)}
                               aria-label="Disminuir cantidad"
                             >
                               −
@@ -118,7 +118,7 @@ export default function Carrito() {
                             <span>{cantidad}</span>
                             <button
                               type="button"
-                              onClick={() => actualizarCantidad(idProd, cantidad + 1)}
+                              onClick={() => actualizarCantidad(item.id, cantidad + 1)}
                               aria-label="Aumentar cantidad"
                             >
                               +
@@ -135,7 +135,6 @@ export default function Carrito() {
               </div>
             </div>
 
-            {/* Resumen y paso a Checkout */}
             <div className="col-lg-4">
               <aside className="hero-tarjeta p-4">
                 <h2 className="h4 text-uppercase mb-3">RESUMEN DEL PEDIDO</h2>

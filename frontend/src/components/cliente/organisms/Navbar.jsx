@@ -130,7 +130,7 @@ export default function Navbar() {
 
             {usuario ? (
               <div className="user-pill">
-                <span>{usuario.nombre.split(' ')[0]}</span>
+                <span>{usuario.nombre ? usuario.nombre.split(' ')[0] : 'Cliente'}</span>
                 {esAdministrador() && (
                   <Link to="/admin" className="badge-admin-nav">Admin</Link>
                 )}

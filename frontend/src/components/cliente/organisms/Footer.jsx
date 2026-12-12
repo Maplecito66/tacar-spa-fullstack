@@ -1,5 +1,4 @@
 import React from 'react';
-import './organisms.css';
 
 export default function Footer() {
   return (
@@ -12,9 +11,6 @@ export default function Footer() {
           <span>
             {' '}— Diseño y Fabricación · Metalurgia, Portones Corte Láser, Escaleras y Muebles
           </span>
-        </div>
-        <div>
-          Dominio oficial: <strong>www.estructurastacar.cl</strong>
         </div>
       </div>
     </footer>

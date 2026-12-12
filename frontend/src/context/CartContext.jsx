@@ -37,12 +37,14 @@ export const CartProvider = ({ children }) => {
             const servicioObj = item.servicio || item.producto || {};
             return {
               id: item.id,
+              servicioId: servicioObj.id,
               servicio_id: servicioObj.id,
               nombre: servicioObj.nombre,
               descripcion: servicioObj.descripcion,
+              precioBase: Number(servicioObj.precioBase || servicioObj.precio || 0),
               precio: Number(servicioObj.precioBase || servicioObj.precio || 0),
-              imagen: servicioObj.imagenUrl || servicioObj.imagen,
-              cantidad: Number(item.cantidad),
+              imagen: servicioObj.imagen || servicioObj.imagenUrl || '/Porton_corte_laser.jpg',
+              cantidad: Number(item.cantidad || 1),
             };
           });
           setItemsCarrito(itemsFormateados);
@@ -60,7 +62,7 @@ export const CartProvider = ({ children }) => {
     cargarCarrito();
   }, [cargarCarrito]);
 
-  const agregarAlCarrito = async (servicio) => {
+  const agregarAlCarrito = async (servicio, cantidadAgregar = 1) => {
     const userId = obtenerIdUsuario(usuario);
     if (!userId) return { exito: false, requiereLogin: true };
 
@@ -68,9 +70,10 @@ export const CartProvider = ({ children }) => {
       const res = await apiFetch('/carrito', {
         method: 'POST',
         body: JSON.stringify({
-          usuario_id: userId,
-          servicio_id: servicio.id,
-          cantidad: 1,
+          usuario_id: Number(userId),
+          servicio_herreria_id: Number(servicio.id),
+          servicio_id: Number(servicio.id),
+          cantidad: Number(cantidadAgregar) || 1,
         }),
       });
 
@@ -100,7 +103,7 @@ export const CartProvider = ({ children }) => {
     try {
       await apiFetch(`/carrito/${itemId}`, {
         method: 'PUT',
-        body: JSON.stringify({ usuario_id: userId, cantidad: nuevaCantidad }),
+        body: JSON.stringify({ usuario_id: Number(userId), cantidad: Number(nuevaCantidad) }),
       });
       await cargarCarrito();
     } catch (err) {
@@ -150,11 +153,13 @@ export const CartProvider = ({ children }) => {
     <CartContext.Provider
       value={{
         itemsCarrito,
+        carrito: itemsCarrito,
         cargandoCarrito,
         agregarAlCarrito,
         eliminarDelCarrito,
         actualizarCantidad,
         limpiarCarrito,
+        vaciarCarrito: limpiarCarrito,
         obtenerTotalItems,
         obtenerSubtotal,
         obtenerPrecioTotal: obtenerSubtotal,

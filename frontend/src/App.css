@@ -1077,3 +1077,35 @@
     flex-direction: column;
   }
 }
+.detalle-servicio-img-box {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #2e2e2e;
+  background-color: #111111;
+  aspect-ratio: 4 / 3;
+}
+
+.detalle-servicio-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.blog-card-img-link {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: #111111;
+}
+
+.blog-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.blog-card-img-link:hover .blog-card-img {
+  transform: scale(1.04);
+}
