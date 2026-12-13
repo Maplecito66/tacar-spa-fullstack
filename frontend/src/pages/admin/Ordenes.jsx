@@ -17,7 +17,8 @@ const colores = {
     EN_FABRICACION: 'primary',
     LISTO_ENTREGA: 'info text-dark',
     ENTREGADO: 'success',
-    CANCELADO: 'danger'
+    CANCELADO: 'danger',
+    PAGO_RECHAZADO: 'danger'
 };
 
 // Estados que puede gestionar el administrador.
@@ -25,6 +26,7 @@ const colores = {
 
 const transiciones = {
     PENDIENTE_PAGO: ['CANCELADO'],
+    PAGO_RECHAZADO: ['CANCELADO'],
     PAGADO: ['EN_FABRICACION'],
     EN_FABRICACION: ['LISTO_ENTREGA'],
     LISTO_ENTREGA: ['ENTREGADO']

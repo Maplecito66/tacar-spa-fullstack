@@ -65,6 +65,11 @@ public class OrdenController {
         return ResponseEntity.ok(ordenService.obtenerPorUsuario(usuarioId));
     }
 
+    @GetMapping("/estados")
+    public ResponseEntity<List<EstadoOrden>> listarEstados() {
+        return ResponseEntity.ok(estadoOrdenRepository.findAll());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Orden> obtenerOrdenPorId(@PathVariable Long id) {
         return ordenService.obtenerPorId(id)

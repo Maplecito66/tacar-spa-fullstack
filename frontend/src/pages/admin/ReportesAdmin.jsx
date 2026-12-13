@@ -55,7 +55,8 @@ const coloresEstado = {
     LISTO_ENTREGA: 'info',
     ENTREGADO: 'success',
     RECHAZADA: 'danger',
-    CANCELADO: 'danger'
+    CANCELADO: 'danger',
+    PAGO_RECHAZADO: 'danger'
 };
 
 // Tarjeta reutilizable para los reportes

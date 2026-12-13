@@ -17,12 +17,16 @@ public class OrdenService {
 
     private final OrdenRepository ordenRepository;
     private final ReporteRepository reporteRepository;
+    private final EstadoOrdenRepository estadoOrdenRepository;
 
     public OrdenService(
             OrdenRepository ordenRepository,
-            ReporteRepository reporteRepository) {
+            ReporteRepository reporteRepository,
+            EstadoOrdenRepository estadoOrdenRepository) {
+
         this.ordenRepository = ordenRepository;
         this.reporteRepository = reporteRepository;
+        this.estadoOrdenRepository = estadoOrdenRepository;
     }
 
     public List<Orden> obtenerTodas() {
@@ -66,6 +70,49 @@ public class OrdenService {
         reporteRepository.save(reporte);
 
         return guardada;
+    }
+    public void registrarResultadoPago(PagoTransferencia pago) {
+
+        Orden orden = pago.getOrden();
+
+        if (orden == null || orden.getEstadoOrden() == null) {
+            return;
+        }
+
+        String estadoActual = orden.getEstadoOrden().getNombreEstado();
+        String nuevoEstado;
+
+        if ("APROBADO".equals(pago.getEstado())) {
+
+            if (!"PENDIENTE_PAGO".equals(estadoActual)
+                    && !"PAGO_RECHAZADO".equals(estadoActual)) {
+                return;
+            }
+
+            nuevoEstado = "PAGADO";
+
+        } else if ("RECHAZADO".equals(pago.getEstado())) {
+
+            if (!"PENDIENTE_PAGO".equals(estadoActual)) {
+                return;
+            }
+
+            nuevoEstado = "PAGO_RECHAZADO";
+
+        } else {
+            return;
+        }
+
+        EstadoOrden estado = estadoOrdenRepository.findAll()
+                .stream()
+                .filter(e -> nuevoEstado.equals(e.getNombreEstado()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Estado no encontrado: " + nuevoEstado));
+
+        orden.setEstadoOrden(estado);
+
+        guardar(orden);
     }
 
     public void eliminar(Long id) {

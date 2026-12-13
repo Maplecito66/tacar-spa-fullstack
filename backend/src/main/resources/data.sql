@@ -16,7 +16,8 @@ INSERT INTO estado_orden (nombre_estado) VALUES
 ('EN_FABRICACION'),
 ('LISTO_ENTREGA'),
 ('ENTREGADO'),
-('CANCELADO');
+('CANCELADO'),
+('PAGO_RECHAZADO');
 
 INSERT INTO estado_reporte (nombre_estado) VALUES
 ('PENDIENTE'),
