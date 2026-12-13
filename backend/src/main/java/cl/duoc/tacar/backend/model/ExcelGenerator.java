@@ -1,4 +1,3 @@
-
 package cl.duoc.tacar.backend.model;
 
 import org.apache.poi.ss.usermodel.*;
@@ -28,10 +27,10 @@ public class ExcelGenerator {
                             || val instanceof java.time.temporal.Temporal)) {
 
                         String sub = obtenerValor(
-                            val,
-                            "getNombreEstado",
-                            "getNombre",
-                            "getEspecialidad"
+                                val,
+                                "getNombreEstado",
+                                "getNombre",
+                                "getEspecialidad"
                         );
 
                         if (!sub.isEmpty()) return sub;
@@ -51,11 +50,11 @@ public class ExcelGenerator {
             String filtroTipo) throws IOException {
 
         String[] COLUMNS = {
-            "ID",
-            "Fecha",
-            "Tipo de Reporte",
-            "Especialidad / Estado",
-            "Descripción"
+                "ID",
+                "Fecha",
+                "Tipo de Reporte",
+                "Especialidad / Estado",
+                "Descripción"
         };
 
         try (Workbook workbook = new XSSFWorkbook();
@@ -68,8 +67,8 @@ public class ExcelGenerator {
             Cell titleCell = titleRow.createCell(0);
 
             titleCell.setCellValue(
-                "Reporte General de Registros - Filtro: " +
-                (filtroTipo != null ? filtroTipo : "Todos")
+                    "Reporte General de Registros - Filtro: " +
+                            (filtroTipo != null ? filtroTipo : "Todos")
             );
 
             CellStyle titleStyle = workbook.createCellStyle();
@@ -99,15 +98,15 @@ public class ExcelGenerator {
             for (Reporte reg : registros) {
 
                 String id = obtenerValor(
-                    reg, "getId", "getIdReporte"
+                        reg, "getId", "getIdReporte"
                 );
 
                 String fecha = obtenerValor(
-                    reg, "getFecha", "getFechaReporte"
+                        reg, "getFecha", "getFechaReporte"
                 );
 
                 String tipo = obtenerValor(
-                    reg, "getTipoReporte", "getTipo"
+                        reg, "getTipoReporte", "getTipo"
                 );
 
                 if (tipo.isEmpty()) {
@@ -122,10 +121,10 @@ public class ExcelGenerator {
                 }
 
                 String especialidad = obtenerValor(
-                    reg,
-                    "getEspecialidad",
-                    "getEstadoReporte",
-                    "getAccion"
+                        reg,
+                        "getEspecialidad",
+                        "getEstadoReporte",
+                        "getAccion"
                 );
 
                 if (especialidad.isEmpty()) {
@@ -133,10 +132,10 @@ public class ExcelGenerator {
                 }
 
                 String descripcion = obtenerValor(
-                    reg,
-                    "getDescripcion",
-                    "getDetalle",
-                    "getMensaje"
+                        reg,
+                        "getDescripcion",
+                        "getDetalle",
+                        "getMensaje"
                 );
 
                 Row row = sheet.createRow(rowIndex++);
@@ -165,6 +164,17 @@ public class ExcelGenerator {
             String[] columnas,
             List<Object[]> registros,
             int columnaMonto) throws IOException {
+
+        return reporteComercialToExcel(
+                titulo, columnas, registros, columnaMonto, null);
+    }
+
+    public static ByteArrayInputStream reporteComercialToExcel(
+            String titulo,
+            String[] columnas,
+            List<Object[]> registros,
+            int columnaMonto,
+            List<Object[]> detalles) throws IOException {
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -277,6 +287,11 @@ public class ExcelGenerator {
 
             }
 
+            // Ajustar textos largos de las nuevas columnas de cotizaciones.
+            CellStyle estiloTextoLargo = workbook.createCellStyle();
+            estiloTextoLargo.setWrapText(true);
+            estiloTextoLargo.setVerticalAlignment(VerticalAlignment.TOP);
+
             // Agregar los registros
 
             int numeroFila = 4;
@@ -316,6 +331,19 @@ public class ExcelGenerator {
                                 valor == null ? "" : valor.toString()
                         );
 
+                        if ("Descripción del cliente".equals(columnas[i])
+                                || "Respuesta administrativa".equals(columnas[i])) {
+                            celda.setCellStyle(estiloTextoLargo);
+                            if (valor != null) {
+                                int lineas = 0;
+                                for (String linea : valor.toString().split("\\R", -1)) {
+                                    lineas += Math.max(1, (linea.length() + 69) / 70);
+                                }
+                                float alto = Math.min(400f, 15f * lineas + 4f);
+                                fila.setHeightInPoints(Math.max(fila.getHeightInPoints(), alto));
+                            }
+                        }
+
                     }
 
                 }
@@ -349,6 +377,12 @@ public class ExcelGenerator {
                     case "Comuna" -> 24;
                     case "Fecha" -> 23;
                     case "Estado" -> 28;
+                    case "Correo" -> 35;
+                    case "Teléfono" -> 20;
+                    case "Servicio" -> 45;
+                    case "Dirección de obra" -> 48;
+                    case "Descripción del cliente",
+                         "Respuesta administrativa" -> 80;
 
                     default -> 22;
 
@@ -372,6 +406,60 @@ public class ExcelGenerator {
                             columnas.length - 1
                     )
             );
+
+            // Hoja adicional para ventas y órdenes.
+            // Los totales de órdenes se conservan en la primera hoja.
+            if (detalles != null) {
+                Sheet hojaDetalle = workbook.createSheet("Detalle de productos");
+
+                String[] encabezadosDetalle = {
+                        "ID Orden", "Cliente", "Servicio", "Cantidad",
+                        "Precio unitario", "Subtotal", "Estado"
+                };
+
+                Row encabezadoDetalle = hojaDetalle.createRow(0);
+
+                for (int i = 0; i < encabezadosDetalle.length; i++) {
+                    Cell celda = encabezadoDetalle.createCell(i);
+                    celda.setCellValue(encabezadosDetalle[i]);
+                    celda.setCellStyle(estiloEncabezado);
+                }
+
+                int indice = 1;
+
+                for (Object[] detalle : detalles) {
+                    Row fila = hojaDetalle.createRow(indice++);
+
+                    for (int i = 0; i < detalle.length; i++) {
+                        Cell celda = fila.createCell(i);
+                        Object valor = detalle[i];
+
+                        if (valor instanceof Number numero) {
+                            celda.setCellValue(numero.doubleValue());
+
+                            if (i == 4 || i == 5) {
+                                celda.setCellStyle(estiloMonto);
+                            }
+                        } else {
+                            celda.setCellValue(valor == null ? "" : valor.toString());
+                        }
+                    }
+                }
+
+                int[] anchosDetalle = {12, 32, 55, 14, 20, 20, 28};
+
+                for (int i = 0; i < anchosDetalle.length; i++) {
+                    hojaDetalle.setColumnWidth(i, anchosDetalle[i] * 256);
+                }
+
+                hojaDetalle.createFreezePane(0, 1);
+                hojaDetalle.setAutoFilter(
+                        new org.apache.poi.ss.util.CellRangeAddress(
+                                0, Math.max(0, indice - 1),
+                                0, encabezadosDetalle.length - 1
+                        )
+                );
+            }
 
             workbook.write(out);
 

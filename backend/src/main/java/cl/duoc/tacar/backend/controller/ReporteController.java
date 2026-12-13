@@ -15,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import cl.duoc.tacar.backend.repository.DetalleOrdenRepository;
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -46,6 +48,9 @@ public class ReporteController {
 
     @Autowired
     private CotizacionService cotizacionService;
+
+    @Autowired
+    private DetalleOrdenRepository detalleOrdenRepository;
 
     @GetMapping
     @Operation(summary = "Obtener todos los reportes de auditoría")
@@ -91,23 +96,23 @@ public class ReporteController {
         return estadoReporteService.guardar(estadoReporte);
     }
     @Autowired
-        private ReporteRepository reporteRepository;
+    private ReporteRepository reporteRepository;
 
-        @GetMapping("/exportar")
-        public ResponseEntity<InputStreamResource> exportarReportes(
-                @RequestParam(defaultValue = "Todos") String tipo) throws IOException {
+    @GetMapping("/exportar")
+    public ResponseEntity<InputStreamResource> exportarReportes(
+            @RequestParam(defaultValue = "Todos") String tipo) throws IOException {
 
-            List<Reporte> registros = reporteRepository.findAll();
-            ByteArrayInputStream in = ExcelGenerator.reportesToExcel(registros, tipo);
+        List<Reporte> registros = reporteRepository.findAll();
+        ByteArrayInputStream in = ExcelGenerator.reportesToExcel(registros, tipo);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Disposition", "attachment; filename=Reporte_General_Registros_" + tipo + ".xlsx");
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("Content-Disposition", "attachment; filename=Reporte_General_Registros_" + tipo + ".xlsx");
 
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                    .body(new InputStreamResource(in));
-        }
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(new InputStreamResource(in));
+    }
     // Exportar reportes comerciales
 
     @GetMapping("/exportar/{tipo}")
@@ -154,6 +159,7 @@ public class ReporteController {
         }
 
         List<Object[]> filas = new ArrayList<>();
+        List<Object[]> detalles = new ArrayList<>();
 
         String[] columnas;
 
@@ -166,7 +172,6 @@ public class ReporteController {
         if (tipo.equals("cotizaciones")) {
 
             titulo = "Reporte de cotizaciones";
-
             nombreArchivo = "Reporte_Cotizaciones_TACAR.xlsx";
 
             columnas = new String[] {
@@ -176,7 +181,15 @@ public class ReporteController {
                     "Comuna",
                     "Fecha",
                     "Presupuesto",
-                    "Estado"
+                    "Estado",
+                    "Correo",
+                    "Teléfono",
+                    "Servicio",
+                    "Dirección de obra",
+                    "Ancho (m)",
+                    "Alto (m)",
+                    "Descripción del cliente",
+                    "Respuesta administrativa"
             };
 
             columnaMonto = 5;
@@ -207,7 +220,16 @@ public class ReporteController {
                         c.getComuna(),
                         c.getFechaSolicitud(),
                         c.getMontoCotizado(),
-                        c.getEstado()
+                        c.getEstado(),
+                        c.getEmailContacto(),
+                        c.getTelefonoContacto(),
+                        c.getServicio() != null
+                                ? c.getServicio().getNombre() : "",
+                        c.getDireccionObra(),
+                        c.getAnchoMetros(),
+                        c.getAltoMetros(),
+                        c.getDetalleCliente(),
+                        c.getRespuestaAdmin()
 
                 });
 
@@ -294,6 +316,26 @@ public class ReporteController {
 
                 });
 
+                // Solo incluir productos de órdenes que superaron los filtros.
+                List<DetalleOrden> productos = detalleOrdenRepository
+                        .findByOrdenId(o.getId().longValue());
+
+                for (DetalleOrden d : productos) {
+                    BigDecimal subtotal = d.getPrecioUnitario()
+                            .multiply(BigDecimal.valueOf(d.getCantidad()));
+
+                    detalles.add(new Object[] {
+                            o.getId(),
+                            cliente,
+                            d.getServicio() != null
+                                    ? d.getServicio().getNombre() : "",
+                            d.getCantidad(),
+                            d.getPrecioUnitario(),
+                            subtotal,
+                            estadoOrden
+                    });
+                }
+
             }
 
         } else {
@@ -314,12 +356,19 @@ public class ReporteController {
                 ).reversed()
         );
 
+        detalles.sort(
+                Comparator.comparingInt(
+                        (Object[] fila) -> ((Number) fila[0]).intValue()
+                ).reversed()
+        );
+
         ByteArrayInputStream archivo =
                 ExcelGenerator.reporteComercialToExcel(
                         titulo,
                         columnas,
                         filas,
-                        columnaMonto
+                        columnaMonto,
+                        tipo.equals("cotizaciones") ? null : detalles
                 );
 
         return ResponseEntity.ok()

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Modal } from 'react-bootstrap';
 
 import AuditoriaAdmin from './AuditoriaAdmin';
 
@@ -6,6 +7,7 @@ import AdminIcon from '../../components/admin/AdminIcon';
 import { apiFetch } from '../../service/api';
 import {
     useDatosAdmin,
+    obtenerDatos,
     formatoPrecio,
     formatoFecha,
     formatoEstado
@@ -86,6 +88,129 @@ function Indicador({ titulo, valor, icono }) {
     );
 }
 
+// Detalle de solo lectura: no modifica órdenes ni cotizaciones.
+function DetalleRegistro({ registro, esCotizacion, esVenta, cerrar }) {
+    const [detalles, setDetalles] = useState([]);
+    const [cargandoDetalle, setCargandoDetalle] = useState(!esCotizacion);
+    const [errorDetalle, setErrorDetalle] = useState('');
+
+    useEffect(() => {
+        if (esCotizacion) return;
+
+        let activo = true;
+        const controller = new AbortController();
+
+        async function cargarDetalle() {
+            try {
+                const data = await obtenerDatos(
+                    `/detalle-ordenes/orden/${registro.id}`,
+                    { signal: controller.signal }
+                );
+                if (activo) {
+                    if (!Array.isArray(data)) {
+                        throw new Error('Respuesta de detalle inválida.');
+                    }
+                    setDetalles(data);
+                }
+            } catch (err) {
+                if (activo) setErrorDetalle(err.message || 'No se pudo cargar el detalle.');
+            } finally {
+                if (activo) setCargandoDetalle(false);
+            }
+        }
+
+        cargarDetalle();
+        return () => {
+            activo = false;
+            controller.abort();
+        };
+    }, [registro.id, esCotizacion]);
+
+    const titulo = esCotizacion ? 'Cotización' : esVenta ? 'Venta / Orden' : 'Orden';
+    const estado = esCotizacion ? registro.estado : registro.estadoOrden?.nombreEstado;
+    const monto = esCotizacion ? registro.montoCotizado : registro.total;
+    const mostrar = valor => valor == null || valor === '' ? '—' : valor;
+    const medida = valor => valor == null ? '—' : `${valor} m`;
+
+    return (
+        <Modal show size="lg" centered scrollable onHide={cerrar}>
+            <Modal.Header closeButton>
+                <Modal.Title>{titulo} #{registro.id}</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+                <div className="row g-2">
+                    <div className="col-md-6">
+                        <p><strong>Cliente:</strong> {mostrar(esCotizacion ? registro.nombreContacto : registro.usuario?.nombre)}</p>
+                        <p><strong>Correo:</strong> {mostrar(esCotizacion ? registro.emailContacto : registro.usuario?.email)}</p>
+                        <p><strong>Fecha:</strong> {formatoFecha(esCotizacion ? registro.fechaSolicitud : registro.fecha)}</p>
+                    </div>
+                    <div className="col-md-6">
+                        <p><strong>Estado:</strong> <span className={`badge bg-${coloresEstado[estado] || 'secondary'}`}>{formatoEstado(estado)}</span></p>
+                        <p><strong>Dirección:</strong> {mostrar(esCotizacion ? registro.direccionObra : registro.direccionEntrega)}</p>
+                        {esCotizacion && <p><strong>Teléfono:</strong> {mostrar(registro.telefonoContacto)}</p>}
+                    </div>
+                </div>
+                <hr />
+                {esCotizacion ? (
+                    <>
+                        <h5>Detalle del proyecto</h5>
+                        <p><strong>Proyecto:</strong> {mostrar(registro.tipoProyecto)}</p>
+                        <p><strong>Servicio:</strong> {mostrar(registro.servicio?.nombre)}</p>
+                        <p><strong>Comuna:</strong> {mostrar(registro.comuna)}</p>
+                        <p><strong>Ancho:</strong> {medida(registro.anchoMetros)} | <strong>Alto:</strong> {medida(registro.altoMetros)}</p>
+                        <p><strong>Descripción del cliente:</strong></p>
+                        <p style={{ whiteSpace: 'pre-wrap' }}>{registro.detalleCliente || 'Sin descripción.'}</p>
+                        <p><strong>Respuesta administrativa:</strong></p>
+                        <p style={{ whiteSpace: 'pre-wrap' }}>{registro.respuestaAdmin || 'Sin respuesta.'}</p>
+                    </>
+                ) : (
+                    <>
+                        <h5>Servicios adquiridos</h5>
+                        {cargandoDetalle ? (
+                            <p role="status">Cargando detalles...</p>
+                        ) : errorDetalle ? (
+                            <div className="alert alert-danger" role="alert">{errorDetalle}</div>
+                        ) : detalles.length === 0 ? (
+                            <p className="text-muted">No hay servicios registrados.</p>
+                        ) : (
+                            <div className="table-responsive">
+                                <table className="table align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>Servicio</th>
+                                        <th>Cantidad</th>
+                                        <th>Precio unitario</th>
+                                        <th>Subtotal</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {detalles.map(d => (
+                                        <tr key={d.id}>
+                                            <td>{mostrar(d.servicio?.nombre)}</td>
+                                            <td>{mostrar(d.cantidad)}</td>
+                                            <td>{d.precioUnitario == null ? '—' : formatoPrecio(d.precioUnitario)}</td>
+                                            <td>{d.precioUnitario == null || d.cantidad == null ? '—' : formatoPrecio(Number(d.precioUnitario) * Number(d.cantidad))}</td>
+                                        </tr>
+                                    ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </>
+                )}
+                <hr />
+                <h5 className="text-end">
+                    {esCotizacion ? 'Monto cotizado: ' : 'Total de la orden: '}
+                    {monto == null ? 'Sin presupuesto' : formatoPrecio(monto)}
+                </h5>
+            </Modal.Body>
+            <Modal.Footer>
+                <button type="button" className="btn btn-secondary" onClick={cerrar}>Cerrar</button>
+            </Modal.Footer>
+        </Modal>
+    );
+}
+
 // Reportes comerciales
 
 function ReporteComercial({ tipo }) {
@@ -106,6 +231,7 @@ function ReporteComercial({ tipo }) {
 
     const [exportando, setExportando] = useState(false);
     const [errorExcel, setErrorExcel] = useState('');
+    const [seleccionada, setSeleccionada] = useState(null);
 
     const registros = datos[0] || [];
 
@@ -115,6 +241,7 @@ function ReporteComercial({ tipo }) {
     const filas = registros.map(r => ({
 
         id: r.id,
+        registro: r,
 
         cliente: esCotizacion
             ? r.nombreContacto
@@ -574,6 +701,7 @@ function ReporteComercial({ tipo }) {
                             <th>Fecha</th>
                             <th>Monto</th>
                             <th>Estado</th>
+                            <th>Acción</th>
                         </tr>
 
                         </thead>
@@ -619,6 +747,12 @@ function ReporteComercial({ tipo }) {
                                         </span>
 
                                 </td>
+                                <td>
+                                    <button type="button" className="btn btn-sm admin-btn-primary"
+                                            onClick={() => setSeleccionada(r.registro)}>
+                                        Ver detalle
+                                    </button>
+                                </td>
 
                             </tr>
 
@@ -629,7 +763,7 @@ function ReporteComercial({ tipo }) {
                             <tr>
 
                                 <td
-                                    colSpan={esCotizacion ? 6 : 5}
+                                    colSpan={esCotizacion ? 7 : 6}
                                     className="text-center text-muted py-5"
                                 >
                                     No hay registros para mostrar.
@@ -650,6 +784,16 @@ function ReporteComercial({ tipo }) {
                 </small>
 
             </div>
+
+            {seleccionada && (
+                <DetalleRegistro
+                    key={seleccionada.id}
+                    registro={seleccionada}
+                    esCotizacion={esCotizacion}
+                    esVenta={esVenta}
+                    cerrar={() => setSeleccionada(null)}
+                />
+            )}
 
         </>
     );
