@@ -45,7 +45,8 @@ export default function Contacto() {
     );
 
     setEnviado(true);
-    window.location.href = `mailto:${correoEmpresa}?subject=${asunto}&body=${cuerpo}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${correoEmpresa}&su=${asunto}&body=${cuerpo}`;
+    window.open(gmailUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleEnviarPorWhatsApp = () => {
@@ -67,7 +68,7 @@ export default function Contacto() {
           </p>
         </div>
 
-        {/* 3 Tarjetas Superiores idénticas a tu captura */}
+        {/* 3 Tarjetas Superiores */}
         <div className="row g-4 mb-5">
           <div className="col-lg-4">
             <article className="contacto-card h-100">
@@ -105,13 +106,28 @@ export default function Contacto() {
                 Atención directa para cotizaciones, planos y proveedores
               </p>
               <div className="d-flex flex-column gap-2">
-                <a href={`mailto:${correoEmpresa}`} className="inicio-correo-link">
+                <a
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${correoEmpresa}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inicio-correo-link"
+                >
                   {correoEmpresa}
                 </a>
-                <a href="mailto:contacto@estructurastacar.cl" className="inicio-correo-link">
+                <a
+                  href="https://mail.google.com/mail/?view=cm&fs=1&to=contacto@estructurastacar.cl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inicio-correo-link"
+                >
                   contacto@estructurastacar.cl
                 </a>
-                <a href="mailto:cotizaciones@estructurastacar.cl" className="inicio-correo-link">
+                <a
+                  href="https://mail.google.com/mail/?view=cm&fs=1&to=cotizaciones@estructurastacar.cl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inicio-correo-link"
+                >
                   cotizaciones@estructurastacar.cl
                 </a>
               </div>
@@ -138,7 +154,7 @@ export default function Contacto() {
           </div>
         </div>
 
-        {/* Formulario Directo con doble salida (Correo o WhatsApp) */}
+        {/* Formulario Directo con doble salida (Gmail o WhatsApp) */}
         <div className="configurador-wrapper mx-auto">
           <h2 className="h3 text-uppercase mb-2">ENVÍANOS TU CONSULTA DIRECTA</h2>
           <p className="text-secondary mb-4">
@@ -147,7 +163,7 @@ export default function Contacto() {
 
           {enviado && (
             <div className="alert alert-success">
-              ✅ Redirigiendo a tu cliente de correo hacia <strong>{correoEmpresa}</strong>...
+              ✅ Abriendo Gmail para enviar tu consulta a <strong>{correoEmpresa}</strong>...
             </div>
           )}
 

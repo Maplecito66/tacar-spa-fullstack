@@ -12,7 +12,7 @@ export default function RetornoWebpay() {
   const tokenWs = searchParams.get('token_ws');
   const tbkToken = searchParams.get('TBK_TOKEN');
 
-  const [estadoPago, setEstadoPago] = useState('PROCESANDO'); // PROCESANDO | APROBADO | RECHAZADO | ANULADO
+  const [estadoPago, setEstadoPago] = useState('PROCESANDO');
   const [detalleTx, setDetalleTx] = useState(null);
   const [mensajeError, setMensajeError] = useState('');
   const yaConfirmadoRef = useRef(false);
@@ -44,7 +44,13 @@ export default function RetornoWebpay() {
 
         const data = await res.json().catch(() => ({}));
 
-        if (res.ok && (data.estado === 'PAGADO' || data.status === 'AUTHORIZED' || data.aprobado)) {
+        if (
+          res.ok &&
+          (data.estado === 'APROBADO' ||
+            data.estado === 'PAGADO' ||
+            data.status === 'AUTHORIZED' ||
+            data.aprobado)
+        ) {
           setEstadoPago('APROBADO');
           setDetalleTx(data);
           await vaciarCarrito();

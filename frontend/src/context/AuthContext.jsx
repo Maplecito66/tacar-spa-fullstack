@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState } from 'react';
-import { jwtDecode } from 'jwt-decode';
 import { apiFetch } from '../service/api';
 
 const AuthContext = createContext();
@@ -92,96 +91,35 @@ export const AuthProvider = ({ children }) => {
 
   const iniciarSesionGoogle = async (credential, modo = 'login') => {
     try {
-      const decoded = jwtDecode(credential);
-      const emailGoogle = (decoded.email || '').trim().toLowerCase();
-      const nombreGoogle = decoded.name || emailGoogle.split('@')[0];
-
-      // 1. Verificar si el usuario ya existe en Spring Boot (si /usuarios es público)
-      const resCheck = await apiFetch('/usuarios');
-      let usuarioBD = null;
-      let pudoVerificarLista = false;
-
-      if (resCheck.ok) {
-        pudoVerificarLista = true;
-        const listaUsuarios = await resCheck.json();
-        usuarioBD = listaUsuarios.find(
-          (u) => u.email && u.email.trim().toLowerCase() === emailGoogle
-        );
-      }
-
-      if (modo === 'login' && pudoVerificarLista && !usuarioBD) {
-        return {
-          exito: false,
-          noRegistrado: true,
-          mensaje: `La cuenta ${emailGoogle} aún no está registrada. Por favor regístrate primero para continuar.`,
-        };
-      }
-
-      if (modo === 'registro' && pudoVerificarLista && usuarioBD) {
-        return {
-          exito: false,
-          mensaje: `El correo ${emailGoogle} ya está registrado. Por favor inicia sesión.`,
-        };
-      }
-
-      // 2. Si estamos en registro, crear la cuenta directamente e iniciar sesión con su clave interna
-      if (modo === 'registro') {
-        const rolAdmin = esCorreoAdmin(emailGoogle);
-        const resCrear = await apiFetch('/usuarios', {
-          method: 'POST',
-          body: JSON.stringify({
-            nombre: nombreGoogle,
-            email: emailGoogle,
-            password: 'GoogleOAuthUser2026',
-            direccion: '',
-            region: 'Región Metropolitana de Santiago',
-            comuna: 'Las Condes',
-            telefono: '',
-            esadmin: rolAdmin,
-          }),
-        });
-
-        if (!resCrear.ok) {
-          return {
-            exito: false,
-            mensaje: 'El correo ya se encuentra registrado o no se pudo completar el registro.',
-          };
-        }
-
-        // Auto-login inmediato sin llamar a /auth/google para evitar el 409 Conflict
-        return await iniciarSesion(emailGoogle, 'GoogleOAuthUser2026');
-      }
-
-      // 3. Si estamos en login y el usuario existe, autenticar contra /api/auth/google o su clave OAuth
-      const resAuth = await apiFetch('/auth/google', {
+      const response = await apiFetch('/auth/google', {
         method: 'POST',
-        body: JSON.stringify({ credential }),
+        body: JSON.stringify({ credential, token: credential, modo }),
       });
 
-      const dataAuth = await resAuth.json().catch(() => ({}));
+      const data = await response.json().catch(() => ({}));
 
-      if (resAuth.ok && dataAuth.token) {
-        setUsuario(dataAuth.usuario);
-        setToken(dataAuth.token);
-        localStorage.setItem('usuarioActivo', JSON.stringify(dataAuth.usuario));
-        localStorage.setItem('token', dataAuth.token);
-        return { exito: true, usuario: dataAuth.usuario, token: dataAuth.token };
+      if (!response.ok) {
+        return {
+          exito: false,
+          noRegistrado: response.status === 404,
+          mensaje: data.mensaje || data.error || 'No se pudo iniciar sesión con Google.',
+        };
       }
 
-      // Respaldo si fue registrado mediante /usuarios con password GoogleOAuthUser2026
-      const resLoginOAuth = await iniciarSesion(emailGoogle, 'GoogleOAuthUser2026');
-      if (resLoginOAuth.exito) {
-        return resLoginOAuth;
+      // Guardar JWT y usuario devueltos por Spring Boot
+      if (data.token) {
+        setToken(data.token);
+        localStorage.setItem('token', data.token);
       }
 
-      return {
-        exito: false,
-        noRegistrado: !usuarioBD,
-        mensaje: `La cuenta ${emailGoogle} no está registrada. Por favor regístrate primero.`,
-      };
-    } catch (err) {
-      console.error('Error en iniciarSesionGoogle:', err);
-      return { exito: false, mensaje: 'Ocurrió un error al procesar la cuenta de Google.' };
+      const usuarioObj = data.usuario || data;
+      setUsuario(usuarioObj);
+      localStorage.setItem('usuarioActivo', JSON.stringify(usuarioObj));
+
+      return { exito: true, usuario: usuarioObj, token: data.token };
+    } catch (error) {
+      console.error('Error en iniciarSesionGoogle:', error);
+      return { exito: false, mensaje: 'Error de conexión con el servidor.' };
     }
   };
 

@@ -151,19 +151,24 @@ export default function CotizadorRapido() {
       const cotizacion = await guardarCotizacion();
       const resumen = `Solicitud #${cotizacion.id}\n` + construirResumenTexto();
 
-      setMensajeEstado(
-        `Cotización #${cotizacion.id} registrada correctamente. Abriendo ${
-          medio === 'whatsapp' ? 'WhatsApp' : 'tu aplicación de correo'
-        }...`
-      );
-
       if (medio === 'whatsapp') {
-        window.location.href = `https://wa.me/56932147684?text=${encodeURIComponent(resumen)}`;
+        setMensajeEstado(`Cotización #${cotizacion.id} registrada. Abriendo WhatsApp...`);
+        window.open(
+          `https://wa.me/56932147684?text=${encodeURIComponent(resumen)}`,
+          '_blank',
+          'noopener,noreferrer'
+        );
       } else {
+        const destinatario = 'gestiondigital.tacar@gmail.com';
         const asunto = `Solicitud de Cotización #${cotizacion.id} - ${tipoFabricacion} (${comuna})`;
-        window.location.href = `mailto:cotizaciones@estructurastacar.cl?subject=${encodeURIComponent(
-          asunto
-        )}&body=${encodeURIComponent(resumen)}`;
+        const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+          destinatario
+        )}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(resumen)}`;
+
+        setMensajeEstado(
+          `Cotización #${cotizacion.id} registrada. Abriendo Gmail para enviar a ${destinatario}...`
+        );
+        window.open(urlGmail, '_blank', 'noopener,noreferrer');
       }
     } catch (err) {
       setError(err.message || 'No se pudo registrar la cotización.');
@@ -188,7 +193,7 @@ export default function CotizadorRapido() {
               </h1>
               <p className="text-secondary mb-0">
                 Selecciona las opciones de tu proyecto y envíanos el resumen directo a WhatsApp o
-                correo corporativo.
+                Gmail corporativo.
               </p>
             </div>
 
@@ -339,7 +344,7 @@ export default function CotizadorRapido() {
             <div className="col-md-6">
               <p className="configurador-nota-wsp mb-0">
                 <span className="text-orange">🛡️</span> También puedes adjuntar fotos o planos
-                directamente en el chat de WhatsApp o en el correo que se abrirá.
+                directamente en el chat de WhatsApp o en el correo de Gmail.
               </p>
             </div>
 
@@ -359,7 +364,7 @@ export default function CotizadorRapido() {
                 disabled={enviando}
                 className="configurador-btn-accion"
               >
-                {enviando ? 'Registrando...' : '✉️ Enviar por Correo Corporativo'}
+                {enviando ? 'Registrando...' : '✉️ Enviar por Correo (Gmail)'}
               </Boton>
             </div>
           </div>

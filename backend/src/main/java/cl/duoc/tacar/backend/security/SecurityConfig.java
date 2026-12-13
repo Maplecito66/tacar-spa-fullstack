@@ -78,7 +78,10 @@ public class SecurityConfig {
                                 "/api/cotizaciones/publica/adjuntos"
                         ).permitAll()
 
-                        // 4. Funciones del CLIENTE (Carrito, Cotizaciones propias, Órdenes y Pagos Webpay)
+                        // 4. Retorno de Webpay Plus (público: validado por token_ws contra Transbank)
+                        .requestMatchers("/api/webpay/confirmar").permitAll()
+
+                        // 5. Funciones del CLIENTE (Carrito, Cotizaciones propias, Órdenes y Pagos Webpay)
                         .requestMatchers("/api/carrito", "/api/carrito/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
                         .requestMatchers("/api/cotizaciones/usuario/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
                         .requestMatchers("/api/webpay/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
@@ -87,7 +90,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/ordenes/usuario/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/reportes", "/api/reportes/**").hasAnyAuthority("CLIENTE", "ADMIN", "ROLE_CLIENTE", "ROLE_ADMIN")
 
-                        // 5. Permisos EXCLUSIVOS del ADMINISTRADOR
+                        // 6. Permisos EXCLUSIVOS del ADMINISTRADOR
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/servicios", "/api/servicios/**", "/api/categorias", "/api/categorias/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/servicios", "/api/servicios/**", "/api/categorias", "/api/categorias/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")

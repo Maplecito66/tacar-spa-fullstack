@@ -29,7 +29,6 @@ public class WebpayService {
     private final EmailService emailService;
     private final RestClient restClient;
 
-    // Credenciales públicas de integración oficial Transbank Webpay Plus
     @Value("${WEBPAY_URL:https://webpay3gint.transbank.cl/rswebpaytransaction/api/webpay/v1.2/transactions}")
     private String webpayBaseUrl;
 
@@ -122,13 +121,12 @@ public class WebpayService {
         );
     }
 
-    // 2. Confirmar transacción al volver de Webpay Plus y disparar correos
+    // 2. Confirmar transacción al volver de Webpay Plus y disparar correos sin bloquear el pago
     @SuppressWarnings("unchecked")
     public PagoTransferencia confirmarTransaccion(String tokenWs) {
         PagoTransferencia pago = pagoRepository.findByTokenWs(tokenWs)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Token de transacción no encontrado"));
 
-        // Evitar doble confirmación si el usuario recarga la página
         if ("APROBADO".equals(pago.getEstado())) {
             return pago;
         }
@@ -141,11 +139,14 @@ public class WebpayService {
                 .retrieve()
                 .body(Map.class);
 
-        Integer responseCode = (Integer) respuestaCommit.get("response_code");
-        String status = (String) respuestaCommit.get("status");
-        String authCode = (String) respuestaCommit.get("authorization_code");
+        Object rawCode = respuestaCommit != null ? respuestaCommit.get("response_code") : null;
+        Integer responseCode = (rawCode instanceof Number n) ? n.intValue() : null;
+        String status = respuestaCommit != null ? (String) respuestaCommit.get("status") : null;
+        String authCode = respuestaCommit != null ? (String) respuestaCommit.get("authorization_code") : null;
 
-        Map<String, Object> cardDetail = (Map<String, Object>) respuestaCommit.get("card_detail");
+        Map<String, Object> cardDetail = respuestaCommit != null
+                ? (Map<String, Object>) respuestaCommit.get("card_detail")
+                : null;
         String cardNumber = cardDetail != null ? (String) cardDetail.get("card_number") : "XXXX";
 
         pago.setFechaConfirmacion(LocalDateTime.now());
@@ -156,25 +157,40 @@ public class WebpayService {
             pago.setEstado("APROBADO");
 
             String emailCliente = "";
-            String nombreCliente = "";
-            String concepto = "";
+            String nombreCliente = "Cliente";
+            String concepto = "Pago Webpay Plus";
 
             if (pago.getCotizacion() != null) {
                 Cotizacion cot = pago.getCotizacion();
                 cot.setEstado("PAGADA");
                 cotizacionRepository.save(cot);
 
-                emailCliente = cot.getUsuario().getEmail();
-                nombreCliente = cot.getUsuario().getNombre();
-                concepto = "Cotización #" + cot.getId() + " - " + cot.getServicio().getNombre();
+                if (cot.getUsuario() != null) {
+                    emailCliente = cot.getUsuario().getEmail();
+                    nombreCliente = cot.getUsuario().getNombre();
+                } else if (cot.getEmailContacto() != null) {
+                    emailCliente = cot.getEmailContacto();
+                    nombreCliente = cot.getNombreContacto();
+                }
+                String nombreSrv = cot.getServicio() != null ? cot.getServicio().getNombre() : "Proyecto a medida";
+                concepto = "Cotización #" + cot.getId() + " - " + nombreSrv;
             } else if (pago.getOrden() != null) {
                 Orden ord = pago.getOrden();
-                emailCliente = ord.getUsuario().getEmail();
-                nombreCliente = ord.getUsuario().getNombre();
+                if (ord.getUsuario() != null) {
+                    emailCliente = ord.getUsuario().getEmail();
+                    nombreCliente = ord.getUsuario().getNombre();
+                }
                 concepto = "Orden de Servicio #" + ord.getId();
             }
 
-            boolean enviado = emailService.enviarComprobantesPago(pago, emailCliente, nombreCliente, concepto);
+            boolean enviado = false;
+            try {
+                if (emailCliente != null && !emailCliente.isBlank()) {
+                    enviado = emailService.enviarComprobantesPago(pago, emailCliente, nombreCliente, concepto);
+                }
+            } catch (Exception ex) {
+                System.err.println("⚠️ Pago aprobado en Webpay, pero falló el envío de correo SMTP: " + ex.getMessage());
+            }
             pago.setCorreoEnviado(enviado);
         } else {
             pago.setEstado("RECHAZADO");

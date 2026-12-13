@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -34,9 +35,19 @@ public class WebpayController {
 
     @PostMapping("/confirmar")
     @Operation(summary = "Confirma el token_ws devuelto por Webpay y envia boleta por correo")
-    public ResponseEntity<PagoTransferencia> confirmarPago(@RequestBody Map<String, String> payload) {
+    public ResponseEntity<?> confirmarPago(@RequestBody Map<String, String> payload) {
         String tokenWs = payload.get("token_ws");
         PagoTransferencia resultado = webpayService.confirmarTransaccion(tokenWs);
-        return ResponseEntity.ok(resultado);
+
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("id", resultado.getId());
+        respuesta.put("estado", resultado.getEstado());
+        respuesta.put("buyOrder", resultado.getBuyOrder());
+        respuesta.put("monto", resultado.getMonto());
+        respuesta.put("codigoAutorizacion", resultado.getCodigoAutorizacion());
+        respuesta.put("ultimosDigitosTarjeta", resultado.getUltimosDigitosTarjeta());
+        respuesta.put("correoEnviado", resultado.getCorreoEnviado());
+
+        return ResponseEntity.ok(respuesta);
     }
 }
