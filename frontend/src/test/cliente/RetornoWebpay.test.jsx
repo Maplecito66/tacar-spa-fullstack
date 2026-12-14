@@ -1,33 +1,62 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, test, expect, beforeEach } from 'vitest';
 import RetornoWebpay from '../../pages/cliente/RetornoWebpay';
 import { apiFetch } from '../../service/api';
 
+const vaciarCarritoMock = vi.fn().mockResolvedValue(undefined);
+
 vi.mock('react-router-dom', () => ({
-  Link: ({ to, children, className }) => <a href={to} className={className}>{children}</a>,
-  useSearchParams: () => [new URLSearchParams('token_ws=token_valido'), vi.fn()]
+  useSearchParams: () => [new URLSearchParams('token_ws=token_aprobado_99')]
 }));
 
 vi.mock('../../service/api', () => ({ apiFetch: vi.fn() }));
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ usuario: { nombre: 'Cliente' } }) }));
-vi.mock('../../context/CartContext', () => ({ useCart: () => ({ vaciarCarrito: vi.fn() }) }));
-vi.mock('../../utils/generarBoletaPdf', () => ({ generarBoletaPdf: vi.fn() }));
 
-test('confirma el pago con el backend y muestra comprobante aprobado', async () => {
-  apiFetch.mockResolvedValue({
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ usuario: { id: 1, nombre: 'María López' } })
+}));
+
+vi.mock('../../context/CartContext', () => ({
+  useCart: () => ({ vaciarCarrito: vaciarCarritoMock })
+}));
+
+vi.mock('../../components/cliente/atoms/Boton', () => ({
+  default: ({ children, onClick, to, type = 'button' }) =>
+    to ? <a href={to}>{children}</a> : <button type={type} onClick={onClick}>{children}</button>
+}));
+
+vi.mock('../../components/cliente/atoms/Etiqueta', () => ({
+  default: ({ children }) => <span>{children}</span>
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test('confirma el token_ws en /webpay/confirmar, muestra pago aprobado y vacía el carrito', async () => {
+  apiFetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
       estado: 'APROBADO',
-      buyOrder: 'ORD-999',
-      monto: 150000,
-      codigoAutorizacion: '123456'
+      buyOrder: 'ORD-55-1234',
+      monto: 180000,
+      codigoAutorizacion: '123456',
+      ultimosDigitosTarjeta: '6623'
     })
   });
 
   render(<RetornoWebpay />);
 
   await waitFor(() => {
-    expect(screen.getByText(/¡GRACIAS POR TU COMPRA EN TACAR SPA!/i)).toBeInTheDocument();
-    expect(screen.getByText('ORD-999')).toBeInTheDocument();
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/webpay/confirmar',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ token_ws: 'token_aprobado_99' })
+      })
+    );
   });
+
+  expect(await screen.findByText(/PAGO APROBADO/i)).toBeInTheDocument();
+  expect(screen.getByText(/ORD-55-1234/i)).toBeInTheDocument();
+  expect(vaciarCarritoMock).toHaveBeenCalledTimes(1);
 });
