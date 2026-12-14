@@ -7,6 +7,7 @@ import {
 } from './adminUtils';
 
 const endpoints = ['/usuarios'];
+const endpointsGeo = ['/regiones', '/comunas'];
 
 const formularioInicial = {
     nombre: '',
@@ -27,6 +28,13 @@ export default function UsuariosAdmin() {
         useDatosAdmin(endpoints);
 
     const [usuarios = []] = datos;
+    const {
+        datos: datosGeo,
+        cargando: cargandoGeo,
+        error: errorGeo
+    } = useDatosAdmin(endpointsGeo);
+
+    const [regiones = [], comunas = []] = datosGeo;
 
     const [busqueda, setBusqueda] = useState('');
     const [filtroRol, setFiltroRol] = useState('');
@@ -37,11 +45,17 @@ export default function UsuariosAdmin() {
     const [mensaje, setMensaje] = useState('');
     const [errorOperacion, setErrorOperacion] = useState('');
 
+    const comunasFiltradas = comunas.filter(
+        comuna => comuna.region?.nombreRegion === formulario.region
+    );
+
     function cambiarCampo(e) {
+        const { name, value } = e.target;
 
         setFormulario(anterior => ({
             ...anterior,
-            [e.target.name]: e.target.value
+            [name]: value,
+            ...(name === 'region' ? { comuna: '' } : {})
         }));
     }
 
@@ -221,9 +235,7 @@ export default function UsuariosAdmin() {
         { name: 'nombre', label: 'Nombre completo', max: 100, obligatorio: true },
         { name: 'email', label: 'Correo electrónico', max: 100, obligatorio: true },
         { name: 'telefono', label: 'Teléfono', max: 20 },
-        { name: 'direccion', label: 'Dirección', max: 200 },
-        { name: 'region', label: 'Región', max: 100 },
-        { name: 'comuna', label: 'Comuna', max: 100 }
+        { name: 'direccion', label: 'Dirección', max: 200 }
     ];
 
     return (
@@ -468,6 +480,58 @@ export default function UsuariosAdmin() {
 
                                     </div>
                                 ))}
+
+                                {errorGeo && (
+                                    <div className="col-12">
+                                        <div className="alert alert-danger mb-0">
+                                            No se pudieron cargar las regiones y comunas.
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="col-md-6">
+                                    <label className="form-label" htmlFor="usuario-region">
+                                        Región
+                                    </label>
+                                    <select
+                                        id="usuario-region"
+                                        name="region"
+                                        className="form-select"
+                                        value={formulario.region}
+                                        onChange={cambiarCampo}
+                                        disabled={cargandoGeo || !!errorGeo}
+                                    >
+                                        <option value="">
+                                            {cargandoGeo ? 'Cargando regiones...' : 'Seleccione una región'}
+                                        </option>
+                                        {regiones.map(region => (
+                                            <option key={region.idRegion} value={region.nombreRegion}>
+                                                {region.nombreRegion}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="col-md-6">
+                                    <label className="form-label" htmlFor="usuario-comuna">
+                                        Comuna
+                                    </label>
+                                    <select
+                                        id="usuario-comuna"
+                                        name="comuna"
+                                        className="form-select"
+                                        value={formulario.comuna}
+                                        onChange={cambiarCampo}
+                                        disabled={!formulario.region || cargandoGeo || !!errorGeo || comunasFiltradas.length === 0}
+                                    >
+                                        <option value="">Seleccione una comuna</option>
+                                        {comunasFiltradas.map(comuna => (
+                                            <option key={comuna.idComuna} value={comuna.nombreComuna}>
+                                                {comuna.nombreComuna}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
 
                                 <div className="col-12">
 
